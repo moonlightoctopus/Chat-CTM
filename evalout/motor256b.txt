@@ -1,0 +1,5 @@
+pilot/motor256b.pt: 240 unseen phrasings | exact 0.492 | letter match 0.638
+per kind (n, exact, match): after 18 0.33 0.64 | animal 12 0.75 0.81 | before 6 0.50 0.68 | bigger 18 0.67 0.79 | calendar 12 0.75 0.94 | capital 9 0.67 0.67 | color 9 0.33 0.48 | feel 3 1.00 1.00 | kind 12 0.75 0.75 | like 9 0.33 0.64 | minus 21 0.00 0.27 | oddeven 9 0.67 0.67 | opposite 15 0.60 0.65 | smaller 24 0.79 0.87 | status 6 1.00 1.00 | sum2 39 0.31 0.54 | word 18 0.17 0.27
+UNDERSTANDING (answer classifier before it speaks): top-1 0.489, top-5 0.814 over 237 unseen questions whose answer it has seen  (free-running exact above = how often it actually SAYS it)
+UNDERSTANDING (question-kind classifier): 0.988 over 240
+SAYS WHAT IT UNDERSTOOD: when the answer classifier is right (114 questions) it says exactly that answer 0.84 of the time; when the classifier is wrong (123) it is exact 0.18

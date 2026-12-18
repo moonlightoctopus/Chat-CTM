@@ -1,0 +1,1 @@
+UPDATE pilot/nKf6.pt: newer value 0.336 | outdated value 0.284 | something else 0.380  (n=450, 4.0 min)  e.g. [('you like cake', 'you like milk', 'you like cake'), ('the lamp is gray', 'the lamp is gray', 'the lamp is tan'), ('your name is ruth', 'your name is lena', 'your name is ruth')]

@@ -1,0 +1,10 @@
+SCORE pilot/nKw7.pt: exact 0.6111  match 0.8997  (n=900, 297 different conversations)
+   names as answers: much-practised 0.41 (n=46) | rarely practised 0.30 (n=254)
+SCORE pilot/nKf6.pt: exact 0.6900  match 0.9031  (n=900, 297 different conversations)  | vs pilot/nKw7.pt: +0.0789 +- 0.0209
+   names as answers: much-practised 0.59 (n=46) | rarely practised 0.37 (n=254)
+LONG pilot/nKw7.pt: exact 0.4467 | by place of the asked fact (1 = said first) 1:0.456 2:0.423 3:0.500 4:0.410  (n=450, 6.3 min)
+LONG pilot/nKf6.pt: exact 0.5756 | by place of the asked fact (1 = said first) 1:0.561 2:0.520 3:0.639 4:0.590  (n=450, 7.5 min)  | vs pilot/nKw7.pt: +0.1289 +- 0.0273
+SCORE2 pilot/nKw7.pt: exact 0.5056 | asked fact told first 0.498, told last 0.514  (n=900, 7.4 min)
+SCORE2 pilot/nKf6.pt: exact 0.6400 | asked fact told first 0.630, told last 0.650  (n=900, 8.5 min)  | vs pilot/nKw7.pt: +0.1344 +- 0.0226
+UPDATE pilot/nKf6.pt: newer value 0.336 | outdated value 0.284 | something else 0.380  (n=450, 4.0 min)  e.g. [('you like cake', 'you like milk', 'you like cake'), ('the lamp is gray', 'the lamp is gray', 'the lamp is tan'), ('your name is ruth', 'your name is
+Sun Dec 13 19:21:27 MST 2026

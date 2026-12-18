@@ -1,0 +1,6 @@
+und_col   exact 0.000  letter match 0.159  (n=200, 26s)
+und_who   exact 0.000  letter match 0.145  (n=200, 25s)
+und_yn    exact 0.342  letter match 0.421  (n=120, 13s)
+und_say   exact 0.100  letter match 0.373  (n=160, 14s)
+und_new   exact 0.000  letter match 0.336  (n=27, 4s)
+und_pick  exact 0.000  letter match 0.148  (n=120, 14s)

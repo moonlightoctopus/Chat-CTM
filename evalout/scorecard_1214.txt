@@ -1,0 +1,17 @@
+### update arms (Kaggle): nKu0 practice vs nKu1 practice+newness
+test                        nKu0     nKu1
+one fact (900)            0.7744   0.7789   +0.0044 +- 0.0148
+two facts told (900)      0.6978   0.7089   +0.0111 +- 0.0172
+four facts told (450)     0.6400   0.6422   +0.0022 +- 0.0260
+changed fact: newer        0.616    0.631   
+ordinary questions        0.7500   0.8250   
+(25.4 min)
+### single-fact practice: nTe2 without vs nTe3 with
+test                        nTe2     nTe3
+one fact (900)            0.8756   0.8922   +0.0167 +- 0.0106
+two facts told (900)      0.8467   0.8656   +0.0189 +- 0.0115
+four facts told (450)     0.8000   0.7911   -0.0089 +- 0.0191
+changed fact: newer        0.422    0.453   
+ordinary questions        0.8313   0.8625   
+(25.2 min)
+Mon Dec 14 06:09:56 MST 2026

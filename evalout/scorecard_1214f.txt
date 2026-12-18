@@ -1,0 +1,7 @@
+test                        nUp1     nDa1
+one fact (900)            0.8844   0.8800   -0.0044 +- 0.0079
+two facts told (900)      0.8478   0.8422   -0.0056 +- 0.0082
+four facts told (450)     0.7889   0.8200   +0.0311 +- 0.0139
+changed fact: newer        0.791    0.769   
+ordinary questions        0.8688   0.9000   
+(24.3 min)

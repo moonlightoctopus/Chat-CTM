@@ -1,0 +1,8 @@
+test                        nUp1     nUn1
+one fact (900)            0.8800   0.8744   -0.0056 +- 0.0119
+two facts told (900)      0.8500   0.8400   -0.0100 +- 0.0123
+four facts told (450)     0.7933   0.7689   -0.0244 +- 0.0197
+changed fact: newer        0.796    0.753   
+ordinary questions        0.8875   0.8438   
+(25.4 min)
+Mon Dec 14 09:00:14 MST 2026

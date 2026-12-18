@@ -1,0 +1,11 @@
+train/unseen/held sizes: 5928 494 366
+[tally2 seed 1] step   500 loss 0.018 | train final 0.700 chain 0.700 | unseen-lead final 0.590 chain 0.545 | HELD-OUT combos final 0.420 chain 0.420 | 339s
+[tally2 seed 1] step  1000 loss 0.001 | train final 0.967 chain 0.960 | unseen-lead final 0.820 chain 0.800 | HELD-OUT combos final 0.640 chain 0.625 | 680s
+[tally2 seed 1] step  1500 loss 0.000 | train final 0.980 chain 0.973 | unseen-lead final 0.875 chain 0.845 | HELD-OUT combos final 0.660 chain 0.650 | 1376s
+[tally2 seed 1] step  2000 loss 0.000 | train final 0.987 chain 0.980 | unseen-lead final 0.875 chain 0.835 | HELD-OUT combos final 0.750 chain 0.735 | 2346s
+[tally2 seed 1] step  2500 loss 0.000 | train final 1.000 chain 1.000 | unseen-lead final 0.885 chain 0.845 | HELD-OUT combos final 0.740 chain 0.725 | 2799s
+[tally2 seed 1] step  3000 loss 0.000 | train final 0.987 chain 0.973 | unseen-lead final 0.885 chain 0.845 | HELD-OUT combos final 0.735 chain 0.720 | 3118s
+      held: 'add zero and zero' -> 'one'   (want 'zero')
+      held: 'zero plus zero what is it' -> 'one'   (want 'zero')
+      held: 'what is zero plus zero' -> 'one'   (want 'zero')
+      held: 'hey what is zero plus zero' -> 'one'   (want 'zero')

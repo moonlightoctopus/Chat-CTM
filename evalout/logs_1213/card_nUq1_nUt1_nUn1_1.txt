@@ -1,0 +1,3 @@
+SCORE2 pilot/nUq1.pt: exact 0.9133 | asked fact told first 0.907, told last 0.920  (n=900, 18.6 min)
+SCORE2 pilot/nUt1.pt: exact 0.8978 | asked fact told first 0.883, told last 0.914  (n=900, 16.9 min)  | vs pilot/nUq1.pt: -0.0156 +- 0.0092
+SCORE2 pilot/nUn1.pt: exact 0.8944 | asked fact told first 0.889, told last 0.900  (n=900, 9.6 min)  | vs pilot/nUq1.pt: -0.0189 +- 0.0093

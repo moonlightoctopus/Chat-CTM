@@ -1,0 +1,23 @@
+loading the model and the voice ...
+on-demand: the brain only computes while it answers (add --alwayson to keep it running constantly). Type a question; ':status' shows its uptime; empty line quits.
+you> ctm> the cup is blue
+     [voice 0.19s | question 159 moments in 1.35s | reply 44 moments in 0.31s | total 1.85s]
+you> ctm> the ball is red
+     [voice 0.19s | question 166 moments in 1.38s | reply 44 moments in 0.31s | total 1.88s]
+you> ctm> your hat is green
+     [voice 0.14s | question 116 moments in 1.05s | reply 50 moments in 0.32s | total 1.51s]
+you> ctm> a cat
+     [voice 0.18s | question 163 moments in 1.38s | reply 24 moments in 0.15s | total 1.71s]
+you> ctm> the krte is blue
+     [voice 0.19s | question 174 moments in 1.43s | reply 46 moments in 0.31s | total 1.93s]
+you> ctm> your name is pink
+     [voice 0.14s | question 107 moments in 0.99s | reply 48 moments in 0.32s | total 1.45s]
+you> ctm> elfine
+     [voice 0.08s | question 49 moments in 0.60s | reply 27 moments in 0.19s | total 0.86s]
+you> ctm> blue
+     [voice 0.13s | question 85 moments in 0.85s | reply 23 moments in 0.15s | total 1.14s]
+you> ctm> three plus four four three five two six one seven zero seven    => seven
+     [voice 0.10s | question 78 moments in 0.78s | reply 134 moments in 0.90s | total 1.77s]
+you> ctm> hey nice to hear you
+     [voice 0.06s | question 37 moments in 0.55s | reply 54 moments in 0.35s | total 0.96s]
+you> 

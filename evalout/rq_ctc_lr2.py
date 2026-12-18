@@ -1,0 +1,2 @@
+# training recipe: rq_ctc (hearing aid ctc_w 1.0) with a LOW learning rate (2e-4): at 1e-3 the restart of the cosine schedule drove a finished model's speak-ce from .04 to .4 within 8 minutes (job 450601_A1, 2026-12-06)
+PARAMS = dict(first_w=3.0, reply_quiet=5.0, aux_w=0.5, kind_w=0.5, ctc_w=1.0, surprise_w=0.5, fb_noise=0.05, spont=0.03, lr=2e-4, quiet_w=0.2, ema=0.998, aux_span="full", splice_p=0.0)

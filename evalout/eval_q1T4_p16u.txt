@@ -1,0 +1,4 @@
+pilot/q1T4.pt: 240 unseen phrasings | exact 0.871 | letter match 0.909
+per kind (n, exact, match): after 18 0.94 0.96 | animal 12 1.00 1.00 | before 6 1.00 1.00 | bigger 18 0.94 0.97 | calendar 12 0.75 0.89 | capital 9 0.67 0.67 | color 9 1.00 1.00 | feel 3 0.33 0.57 | kind 12 0.50 0.50 | like 9 0.67 0.76 | minus 21 0.71 0.92 | oddeven 9 0.67 0.67 | opposite 15 1.00 1.00 | smaller 24 1.00 1.00 | status 6 1.00 1.00 | sum2 39 1.00 1.00 | word 18 0.83 0.87
+COUNTING answers: 60 | final answer right 0.900 | whole chain right 0.900
+UNDERSTANDING (question-kind classifier): 1.000 over 240

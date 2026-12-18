@@ -1,0 +1,2 @@
+# training recipe: rq_ctc (hearing aid ctc_w 1.0) with a lower learning rate (4e-4): chained jobs restart the cosine schedule from this value, 1e-3 disturbed trained models (10^3 pilot) - this arm consolidates instead
+PARAMS = dict(first_w=3.0, reply_quiet=5.0, aux_w=0.5, kind_w=0.5, ctc_w=1.0, surprise_w=0.5, fb_noise=0.05, spont=0.03, lr=4e-4, quiet_w=0.2, ema=0.998, aux_span="full", splice_p=0.0)

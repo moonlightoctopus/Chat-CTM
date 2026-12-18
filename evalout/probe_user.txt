@@ -1,0 +1,6 @@
+The ball is red. What color is the ball?
+The box is green. What color is the box?
+The box is red. What color is the box?
+The ball is green. What color is the ball?
+The triangular prism is white. What color is the triangular prism?
+The rectangular prism is brown. What color is the rectangular prism?

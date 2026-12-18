@@ -1,0 +1,34 @@
+
+40 NEVER-PRACTISED single words (x2): n=80  said exact 0.075  said letter match 0.569 | hearing head letter match 0.860, wanted reply appears whole in what it heard 0.125
+   asked 'say boat'  heard 'say bot'  said 'book'
+   asked 'say bob'  heard 'say bob'  said 'bol'
+   asked 'say cats'  heard 'say cats'  said 'capt'
+   asked 'say cold'  heard 'say cod'  said 'called'
+   asked 'say days'  heard 'say de'  said 'dates'
+   asked 'say drum'  heard 'say drom'  said 'drum'
+   asked 'say egg'  heard 'say g'  said 'engate'
+   asked 'say egypt'  heard 'say gpt'  said 'hashed'
+   asked 'say eve'  heard 'say v'  said 'eait'
+   asked 'say february'  heard 'say fbrr'  said 'fungtra ther'
+   asked 'say feel'  heard 'say fl'  said 'feel'
+   asked 'say hard'  heard 'say hrd'  said 'hore'
+   asked 'say house'  heard 'say hls'  said 'hels'
+   asked 'say human'  heard 'say umn'  said 'hoing'
+
+new pairs of two words: n=80  said exact 0.000  said letter match 0.455 | hearing head letter match 0.771, wanted reply appears whole in what it heard 0.000
+   asked 'say olga march'  heard 'say olgumoarth'  said 'old brutroot'
+   asked 'say plus paris'  heard 'say plusprs'  said 'plosgress bus'
+   asked 'say spoon star'  heard 'say sponstr'  said 'spurion'
+   asked 'say havana mia'  heard 'say huvam'  said 'havaname headin'
+   asked 'say pink cherry'  heard 'say pnkchr'  said 'pipch chary'
+   asked 'say frog snow'  heard 'say froogsno'  said 'formats spello'
+   asked 'say brush tea'  heard 'say brosh t'  said 'brotstaim'
+   asked 'say year lemon'  heard 'say erlmen'  said 'driven'
+
+PRACTISED sentences: n=60  said exact 0.950  said letter match 0.982 | hearing head letter match 0.814, wanted reply appears whole in what it heard 0.000
+   asked 'say multi'  heard 'say mlt'  said 'multi'
+   asked 'say world'  heard 'say wrld'  said 'world'
+   asked 'say mutable'  heard 'say mutubl'  said 'mutable'
+   asked 'say slosh'  heard 'say sloh'  said 'slosh'
+   asked 'say interfere'  heard 'say nfr'  said 'interfere'
+   asked 'say drop doop'  heard 'say druptop'  said 'drop doop'

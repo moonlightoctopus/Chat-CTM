@@ -1,0 +1,4 @@
+CHAT pilot/nUz1.pt: exact 0.8865 match 0.9267  (320 phrasings x 3, 15.9 min)
+CHAT pilot/nUy1.pt: exact 0.8844 match 0.9247  (320 phrasings x 3, 15.8 min)  | vs pilot/nUz1.pt: -0.0021 +- 0.0148
+CHAT pilot/nUv1.pt: exact 0.9104 match 0.9448  (320 phrasings x 3, 14.7 min)  | vs pilot/nUz1.pt: +0.0240 +- 0.0181
+CHAT pilot/nUn1.pt: exact 0.8948 match 0.9292  (320 phrasings x 3, 10.9 min)  | vs pilot/nUz1.pt: +0.0083 +- 0.0159

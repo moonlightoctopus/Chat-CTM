@@ -1,0 +1,36 @@
+  pilot/nUn1.pt: 100/900  exact so far 0.920  [1.5 min]
+  pilot/nUn1.pt: 200/900  exact so far 0.920  [3.0 min]
+  pilot/nUn1.pt: 300/900  exact so far 0.927  [4.8 min]
+  pilot/nUn1.pt: 400/900  exact so far 0.932  [6.4 min]
+  pilot/nUn1.pt: 500/900  exact so far 0.928  [7.9 min]
+  pilot/nUn1.pt: 600/900  exact so far 0.922  [10.9 min]
+  pilot/nUn1.pt: 700/900  exact so far 0.926  [13.1 min]
+  pilot/nUn1.pt: 800/900  exact so far 0.924  [14.8 min]
+  pilot/nUn1.pt: 900/900  exact so far 0.922  [17.2 min]
+SCORE pilot/nUn1.pt: exact 0.9222  match 0.9828  (n=900, 297 different conversations)
+   names as answers: much-practised 0.87 (n=46) | rarely practised 0.79 (n=254)
+   by kind: colour of MY thing 0.99 (n=150) | colour of THE thing 0.99 (n=150) | my name 0.91 (n=150) | what i have 0.96 (n=150) | what i like 1.00 (n=150) | who has it 0.69 (n=150)
+  pilot/nUq1.pt: 100/900  exact so far 0.930  [1.7 min]
+  pilot/nUq1.pt: 200/900  exact so far 0.930  [4.5 min]
+  pilot/nUq1.pt: 300/900  exact so far 0.937  [6.1 min]
+  pilot/nUq1.pt: 400/900  exact so far 0.945  [7.9 min]
+  pilot/nUq1.pt: 500/900  exact so far 0.942  [10.4 min]
+  pilot/nUq1.pt: 600/900  exact so far 0.943  [12.9 min]
+  pilot/nUq1.pt: 700/900  exact so far 0.943  [15.5 min]
+  pilot/nUq1.pt: 800/900  exact so far 0.935  [17.8 min]
+  pilot/nUq1.pt: 900/900  exact so far 0.934  [20.5 min]
+SCORE pilot/nUq1.pt: exact 0.9344  match 0.9816  (n=900, 297 different conversations)  | vs pilot/nUn1.pt: +0.0122 +- 0.0090
+   names as answers: much-practised 0.85 (n=46) | rarely practised 0.83 (n=254)
+   by kind: colour of MY thing 0.99 (n=150) | colour of THE thing 0.95 (n=150) | my name 0.91 (n=150) | what i have 0.99 (n=150) | what i like 1.00 (n=150) | who has it 0.76 (n=150)
+  pilot/nUs1.pt: 100/900  exact so far 0.930  [2.7 min]
+  pilot/nUs1.pt: 200/900  exact so far 0.935  [5.1 min]
+  pilot/nUs1.pt: 300/900  exact so far 0.943  [7.1 min]
+  pilot/nUs1.pt: 400/900  exact so far 0.950  [9.0 min]
+  pilot/nUs1.pt: 500/900  exact so far 0.952  [10.8 min]
+  pilot/nUs1.pt: 600/900  exact so far 0.950  [12.0 min]
+  pilot/nUs1.pt: 700/900  exact so far 0.953  [14.2 min]
+  pilot/nUs1.pt: 800/900  exact so far 0.951  [16.1 min]
+  pilot/nUs1.pt: 900/900  exact so far 0.949  [17.4 min]
+SCORE pilot/nUs1.pt: exact 0.9489  match 0.9837  (n=900, 297 different conversations)  | vs pilot/nUn1.pt: +0.0267 +- 0.0092
+   names as answers: much-practised 0.89 (n=46) | rarely practised 0.85 (n=254)
+   by kind: colour of MY thing 1.00 (n=150) | colour of THE thing 0.99 (n=150) | my name 0.96 (n=150) | what i have 0.99 (n=150) | what i like 1.00 (n=150) | who has it 0.75 (n=150)

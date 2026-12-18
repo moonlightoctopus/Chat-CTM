@@ -1,0 +1,37 @@
+PRACTISED sentences (free-running, exact reply):
+  col   exact 0.533  letter match 0.865   (practice file holds 6000)
+  who   exact 0.617  letter match 0.765   (practice file holds 4800)
+  yn    exact 0.967  letter match 0.967   (practice file holds 1800)
+  me    exact 0.850  letter match 0.971   (practice file holds 1296)
+  say1  exact 1.000  letter match 1.000   (practice file holds 3052)
+  say2  exact 0.567  letter match 0.829   (practice file holds 3000)
+  pick  exact 0.300  letter match 0.533   (practice file holds 2600)
+
+WHAT IT HEARS (hearing head, greedy):
+  questions it knows (new wordings): letter match 0.890, words right 0.509
+      said  'can you tell me which is smaller fifteen or three'
+      heard 'cend you tell me which is salr teften r three'
+      said  'which is less fifteen or six'
+      heard 'which is less tifteen or six'
+      said  'is spring a month'
+      heard 'is spreinoa mn h'
+      said  'i want to know how much is thirteen minus eight'
+      heard 'i want toaknow how much is teirten minus ight'
+  new two-fact sentences: letter match 0.906, words right 0.453
+      said  'the chair is pink and the door is blue what is blue'
+      heard 'tecjar ispink nd the door s blewat is bl'
+      said  'the key is white and the door is green what color is the key'
+      heard 'ti kete whi ht nd the door is gren hat coor is thekey'
+      said  'the sock is white and the chair is black what is black'
+      heard 'te cck is whihte dthi car is black wa is black'
+      said  'the lamp is brown and the drum is green what is brown'
+      heard 'thelm p is brown n and thedromnis gren whati is brown'
+  say <word>: letter match 0.824, words right 0.426
+      said  'say games una'
+      heard 'say gnis zemna'
+      said  'say thank'
+      heard 'say fink'
+      said  'say cats'
+      heard 'say kats'
+      said  'say long fourteen'
+      heard 'say longforteen'

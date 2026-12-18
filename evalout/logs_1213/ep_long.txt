@@ -1,0 +1,2 @@
+LONG pilot/nKv6.pt: exact 0.4178 | by place of the asked fact (1 = said first) 1:0.447 2:0.423 3:0.454 4:0.343  (n=450, 7.0 min)
+LONG pilot/nKe6.pt: exact 0.5200 | by place of the asked fact (1 = said first) 1:0.518 2:0.545 3:0.528 4:0.486  (n=450, 7.9 min)  | vs pilot/nKv6.pt: +0.1022 +- 0.0273

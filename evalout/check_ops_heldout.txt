@@ -1,0 +1,2 @@
+data_mathh.pt  exchanges  171 | first number right 0.532 | second number right 0.947 | BOTH right 0.497
+data_mathu.pt  exchanges  158 | first number right 0.747 | second number right 0.975 | BOTH right 0.728

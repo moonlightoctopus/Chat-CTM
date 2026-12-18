@@ -1,0 +1,10 @@
+sound it 0 [0.0 min] farcol: letters 0.646 word 0.016 | farwho: letters 0.650 word 0.000 | familiar: letters 0.807 word 0.089 | practised: letters 0.612 word 0.024
+sound it 395 [7.5 min] farcol: letters 0.742 word 0.004 | farwho: letters 0.698 word 0.000 | familiar: letters 0.872 word 0.142 | practised: letters 0.753 word 0.028
+sound it 889 [15.0 min] farcol: letters 0.805 word 0.016 | farwho: letters 0.776 word 0.007 | familiar: letters 0.928 word 0.313 | practised: letters 0.807 word 0.038
+sound it 1366 [22.5 min] farcol: letters 0.819 word 0.020 | farwho: letters 0.787 word 0.013 | familiar: letters 0.942 word 0.398 | practised: letters 0.823 word 0.085
+sound it 1861 [30.0 min] farcol: letters 0.820 word 0.008 | farwho: letters 0.794 word 0.007 | familiar: letters 0.946 word 0.484 | practised: letters 0.833 word 0.104
+sound it 2339 [37.5 min] farcol: letters 0.823 word 0.041 | farwho: letters 0.790 word 0.007 | familiar: letters 0.950 word 0.463 | practised: letters 0.840 word 0.123
+sound it 2794 [45.0 min] farcol: letters 0.832 word 0.061 | farwho: letters 0.813 word 0.020 | familiar: letters 0.966 word 0.659 | practised: letters 0.859 word 0.147
+sound it 3263 [52.5 min] farcol: letters 0.836 word 0.037 | farwho: letters 0.812 word 0.020 | familiar: letters 0.969 word 0.687 | practised: letters 0.861 word 0.166
+sound it 3736 [60.0 min] farcol: letters 0.836 word 0.041 | farwho: letters 0.819 word 0.033 | familiar: letters 0.965 word 0.622 | practised: letters 0.867 word 0.161
+PRE DONE sound

@@ -1,0 +1,10 @@
+linear it 0 [0.0 min] farcol: letters 0.646 word 0.016 | farwho: letters 0.650 word 0.000 | familiar: letters 0.807 word 0.089 | practised: letters 0.612 word 0.024
+linear it 5618 [7.5 min] farcol: letters 0.721 word 0.008 | farwho: letters 0.714 word 0.007 | familiar: letters 0.869 word 0.122 | practised: letters 0.750 word 0.024
+linear it 11789 [15.0 min] farcol: letters 0.738 word 0.008 | farwho: letters 0.709 word 0.007 | familiar: letters 0.867 word 0.114 | practised: letters 0.762 word 0.019
+linear it 17898 [22.5 min] farcol: letters 0.744 word 0.012 | farwho: letters 0.722 word 0.007 | familiar: letters 0.871 word 0.118 | practised: letters 0.769 word 0.028
+linear it 24065 [30.0 min] farcol: letters 0.751 word 0.016 | farwho: letters 0.735 word 0.000 | familiar: letters 0.878 word 0.150 | practised: letters 0.776 word 0.028
+linear it 30170 [37.5 min] farcol: letters 0.756 word 0.016 | farwho: letters 0.731 word 0.000 | familiar: letters 0.881 word 0.154 | practised: letters 0.780 word 0.024
+linear it 36244 [45.0 min] farcol: letters 0.761 word 0.016 | farwho: letters 0.739 word 0.000 | familiar: letters 0.883 word 0.159 | practised: letters 0.786 word 0.033
+linear it 42342 [52.5 min] farcol: letters 0.758 word 0.016 | farwho: letters 0.733 word 0.000 | familiar: letters 0.879 word 0.150 | practised: letters 0.780 word 0.024
+linear it 48431 [60.0 min] farcol: letters 0.766 word 0.020 | farwho: letters 0.742 word 0.000 | familiar: letters 0.887 word 0.163 | practised: letters 0.785 word 0.038
+PRE DONE linear

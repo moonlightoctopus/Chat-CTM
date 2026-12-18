@@ -1,0 +1,12 @@
+train/unseen/held sizes: 5928 494 366
+[tally3 H512 seed 1] step   500 loss 0.001 | train final 0.913 chain 0.913 | unseen-lead final 0.800 chain 0.800 | HELD-OUT combos final 0.675 chain 0.675 | 1061s
+[tally3 H512 seed 1] step  1000 loss 0.000 | train final 0.933 chain 0.933 | unseen-lead final 0.855 chain 0.840 | HELD-OUT combos final 0.725 chain 0.725 | 2069s
+[tally3 H512 seed 1] step  1500 loss 0.000 | train final 0.960 chain 0.960 | unseen-lead final 0.860 chain 0.850 | HELD-OUT combos final 0.740 chain 0.735 | 3092s
+[tally3 H512 seed 1] step  2000 loss 0.000 | train final 0.953 chain 0.953 | unseen-lead final 0.860 chain 0.850 | HELD-OUT combos final 0.735 chain 0.730 | 4123s
+[tally3 H512 seed 1] step  2500 loss 0.000 | train final 0.973 chain 0.967 | unseen-lead final 0.860 chain 0.850 | HELD-OUT combos final 0.735 chain 0.730 | 5215s
+[tally3 H512 seed 1] step  3000 loss 0.000 | train final 0.953 chain 0.953 | unseen-lead final 0.855 chain 0.845 | HELD-OUT combos final 0.735 chain 0.730 | 6214s
+      held: 'add zero and zero' -> 'zero'   (want 'zero')
+      held: 'zero plus zero what is it' -> 'one'   (want 'zero')
+      held: 'what is zero plus zero' -> 'zero'   (want 'zero')
+      held: 'hey what is zero plus zero' -> 'zero'   (want 'zero')
+      HELD-OUT by kind / steps: double 0.03 (n=30) | minus 0.74 (n=192) | steps 0 0.22 (n=72) | steps 1 0.72 (n=36) | steps 10+ 0.67 (n=18) | steps 2 1.00 (n=24) | steps 3 0.89 (n=18) | steps 4 0.70 (n=60) | steps 5 0.78 (n=18) | steps 6 0.79 (n=48) | steps 7 0.67 (n=12) | steps 8 0.81 (n=48) | steps 9 1.00 (n=12) | sum2 0.72 (n=144)

@@ -1,0 +1,70 @@
+==== memory OFF ====
+
+40 NEVER-PRACTISED single words (x2): n=80  said exact 0.050  said letter match 0.596 | hearing head letter match 0.860, wanted reply appears whole in what it heard 0.125
+   asked 'say boat'  heard 'say bot'  said 'book'
+   asked 'say bob'  heard 'say bob'  said 'bolg'
+   asked 'say cats'  heard 'say cats'  said 'capst'
+   asked 'say cold'  heard 'say cod'  said 'called'
+   asked 'say days'  heard 'say de'  said 'dates'
+   asked 'say drum'  heard 'say drom'  said 'drum'
+   asked 'say egg'  heard 'say g'  said 'lead'
+   asked 'say egypt'  heard 'say gpt'  said 'aget'
+   asked 'say eve'  heard 'say v'  said 'eage'
+   asked 'say february'  heard 'say fbrr'  said 'fungtral dre'
+   asked 'say feel'  heard 'say fl'  said 'feel'
+   asked 'say hard'  heard 'say hrd'  said 'hore'
+   asked 'say house'  heard 'say hls'  said 'hos'
+   asked 'say human'  heard 'say umn'  said 'hoing'
+
+new pairs of two words: n=80  said exact 0.000  said letter match 0.475 | hearing head letter match 0.771, wanted reply appears whole in what it heard 0.000
+   asked 'say olga march'  heard 'say olgumoarth'  said 'olgards'
+   asked 'say plus paris'  heard 'say plusprs'  said 'plosbroosh'
+   asked 'say spoon star'  heard 'say sponstr'  said 'spurion'
+   asked 'say havana mia'  heard 'say huvam'  said 'havaname head'
+   asked 'say pink cherry'  heard 'say pnkchr'  said 'pip chair'
+   asked 'say frog snow'  heard 'say froogsno'  said 'formats shown'
+   asked 'say brush tea'  heard 'say brosh t'  said 'brost base'
+   asked 'say year lemon'  heard 'say erlmen'  said 'yelon highe'
+
+PRACTISED sentences: n=60  said exact 0.767  said letter match 0.922 | hearing head letter match 0.814, wanted reply appears whole in what it heard 0.000
+   asked 'say multi'  heard 'say mlt'  said 'multi'
+   asked 'say world'  heard 'say wrld'  said 'world'
+   asked 'say mutable'  heard 'say mutubl'  said 'mudbal'
+   asked 'say slosh'  heard 'say sloh'  said 'slosh'
+   asked 'say interfere'  heard 'say nfr'  said 'inficitre'
+   asked 'say drop doop'  heard 'say druptop'  said 'drop doop'
+==== old speech-area output OFF ====
+
+40 NEVER-PRACTISED single words (x2): n=80  said exact 0.000  said letter match 0.031 | hearing head letter match 0.860, wanted reply appears whole in what it heard 0.125
+   asked 'say boat'  heard 'say bot'  said ''
+   asked 'say bob'  heard 'say bob'  said ''
+   asked 'say cats'  heard 'say cats'  said ''
+   asked 'say cold'  heard 'say cod'  said ''
+   asked 'say days'  heard 'say de'  said ''
+   asked 'say drum'  heard 'say drom'  said ''
+   asked 'say egg'  heard 'say g'  said ''
+   asked 'say egypt'  heard 'say gpt'  said ''
+   asked 'say eve'  heard 'say v'  said ''
+   asked 'say february'  heard 'say fbrr'  said ''
+   asked 'say feel'  heard 'say fl'  said ''
+   asked 'say hard'  heard 'say hrd'  said ''
+   asked 'say house'  heard 'say hls'  said ''
+   asked 'say human'  heard 'say umn'  said ''
+
+new pairs of two words: n=80  said exact 0.000  said letter match 0.132 | hearing head letter match 0.771, wanted reply appears whole in what it heard 0.000
+   asked 'say olga march'  heard 'say olgumoarth'  said 'bodebiltet'
+   asked 'say plus paris'  heard 'say plusprs'  said 's'
+   asked 'say spoon star'  heard 'say sponstr'  said 'stu'
+   asked 'say havana mia'  heard 'say huvam'  said ''
+   asked 'say pink cherry'  heard 'say pnkchr'  said ''
+   asked 'say frog snow'  heard 'say froogsno'  said ''
+   asked 'say brush tea'  heard 'say brosh t'  said 'beteltytybtytyy'
+   asked 'say year lemon'  heard 'say erlmen'  said 'neihe'
+
+PRACTISED sentences: n=60  said exact 0.000  said letter match 0.073 | hearing head letter match 0.814, wanted reply appears whole in what it heard 0.000
+   asked 'say multi'  heard 'say mlt'  said ''
+   asked 'say world'  heard 'say wrld'  said ''
+   asked 'say mutable'  heard 'say mutubl'  said 'b'
+   asked 'say slosh'  heard 'say sloh'  said ''
+   asked 'say interfere'  heard 'say nfr'  said ''
+   asked 'say drop doop'  heard 'say druptop'  said ''

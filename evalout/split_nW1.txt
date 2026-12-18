@@ -1,0 +1,53 @@
+
+und_col: exact 0.905 (n=200)
+   asked about the FIRST fact: 0.900 (n=90)
+   asked about the SECOND fact: 0.909 (n=110)
+   question type: what color is the ... (clue before answer): 0.907 (n=129)
+   question type: what is <colour> (answer before clue): 0.901 (n=71)
+      'the book is pink and the shoe is white what is pink'  want 'the book'  said 'the book'
+      'the lamp is red and the drum is blue what color is the lamp'  want 'the lamp is red'  said 'the lamp is red'
+      'the sock is blue and the chair is black what color is the chair'  want 'the chair is black'  said 'the chair is black'
+      'the lamp is brown and the book is white what color is the lamp'  want 'the lamp is brown'  said 'the lamp is white'   x
+      'the bag is green and the drum is blue what is green'  want 'the bag'  said 'the bag'
+      'the book is red and the door is blue what color is the door'  want 'the door is blue'  said 'the door is blue'
+
+und_who: exact 0.665 (n=200)
+   asked about the FIRST fact: 0.645 (n=93)
+   asked about the SECOND fact: 0.682 (n=107)
+   question type: what does ... have: 0.737 (n=114)
+   question type: who has ...: 0.570 (n=86)
+      'sam has a dog and lily has a bird what does sam have'  want 'a dog'  said 'a dog'
+      'zoe has a bear and ben has a sheep what does ben have'  want 'a sheep'  said 'a sheep'
+      'leo has a pig and lily has a dog what does leo have'  want 'a pig'  said 'a pig'
+      'max has a horse and zoe has a fish what does max have'  want 'a horse'  said 'a fish'   x
+      'zoe has a frog and jack has a cat who has the cat'  want 'jack'  said 'jack'
+      'leo has a lion and anna has a pig who has the pig'  want 'anna'  said 'adpa'   x
+
+und_yn: exact 0.725 (n=120)
+   answer is no: 0.928 (n=83)
+   answer is yes: 0.270 (n=37)
+      'emma has a cow does emma have a dog'  want 'no'  said 'no'
+      'mia has a lion does mia have a horse'  want 'no'  said 'no'
+      'the sock is black is the sock black'  want 'yes'  said 'no'   x
+      'emma has a cow does emma have a bird'  want 'no'  said 'no'
+      'max has a horse does max have a horse'  want 'yes'  said 'no'   x
+      'the cup is black is the cup white'  want 'no'  said 'no'
+
+und_faryn: exact 0.544 (n=160)
+   answer is no: 0.584 (n=77)
+   answer is yes: 0.506 (n=83)
+      'the working is entity and the bring is extras is the bring extras'  want 'yes'  said 'no'   x
+      'the trittreg is converter and the ginweek is pombra is the trittreg pombra'  want 'no'  said 'yes'   x
+      'the turn is recursive is the turn pombra'  want 'no'  said 'yes'   x
+      'the slidles is authority is the slidles exposes'  want 'no'  said 'the slo'   x
+      'integrate has a fancier does integrate have a setkash'  want 'no'  said 'no'
+      'the extras is hun and the groom is cheeshsul is the extras cheeshsul'  want 'no'  said 'no'
+
+und_farme: exact 0.100 (n=100)
+   asked about the FIRST fact: 0.100 (n=100)
+      'i have a stdio what do i have'  want 'you have a stdio'  said 'you have a steed'   x
+      'my name is confused what is my name'  want 'your name is confused'  said 'your name is comfused'   x
+      'my name is convert what is my name'  want 'your name is convert'  said 'your name is convert'
+      'i like pukol what do i like'  want 'you like pukol'  said 'you like pill'   x
+      'i like passes what do i like'  want 'you like passes'  said 'you like posts'   x
+      'my name is define what is my name'  want 'your name is define'  said 'your name is define'

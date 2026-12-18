@@ -1,0 +1,2 @@
+CHAT pilot/nKu0.pt: exact 0.7500 match 0.8530  (80 phrasings x 2, 3.5 min)
+CHAT pilot/nKu1.pt: exact 0.8250 match 0.9053  (80 phrasings x 2, 3.4 min)

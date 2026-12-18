@@ -1,0 +1,10 @@
+area it 0 [0.0 min] farcol: letters 0.646 word 0.016 | farwho: letters 0.650 word 0.000 | familiar: letters 0.807 word 0.089 | practised: letters 0.612 word 0.024
+area it 370 [7.5 min] farcol: letters 0.778 word 0.028 | farwho: letters 0.750 word 0.007 | familiar: letters 0.905 word 0.215 | practised: letters 0.784 word 0.047
+area it 832 [15.0 min] farcol: letters 0.822 word 0.045 | farwho: letters 0.794 word 0.007 | familiar: letters 0.935 word 0.431 | practised: letters 0.834 word 0.090
+area it 1284 [22.5 min] farcol: letters 0.828 word 0.045 | farwho: letters 0.813 word 0.027 | familiar: letters 0.948 word 0.541 | practised: letters 0.856 word 0.118
+area it 1745 [30.0 min] farcol: letters 0.836 word 0.061 | farwho: letters 0.823 word 0.033 | familiar: letters 0.957 word 0.618 | practised: letters 0.862 word 0.161
+area it 2188 [37.5 min] farcol: letters 0.846 word 0.081 | farwho: letters 0.827 word 0.047 | familiar: letters 0.965 word 0.675 | practised: letters 0.880 word 0.194
+area it 2621 [45.0 min] farcol: letters 0.847 word 0.057 | farwho: letters 0.831 word 0.027 | familiar: letters 0.968 word 0.675 | practised: letters 0.881 word 0.199
+area it 3061 [52.5 min] farcol: letters 0.854 word 0.069 | farwho: letters 0.836 word 0.073 | familiar: letters 0.975 word 0.768 | practised: letters 0.902 word 0.284
+area it 3502 [60.0 min] farcol: letters 0.851 word 0.085 | farwho: letters 0.830 word 0.067 | familiar: letters 0.973 word 0.732 | practised: letters 0.889 word 0.223
+PRE DONE area

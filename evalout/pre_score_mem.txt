@@ -1,0 +1,4 @@
+mem 500 unseen words: exact 0.064 letter match 0.579 (n=500)  e.g. thereto->vartioule | lodstaid->lasted | matdoak->matuate | iterables->attrambers | extending->extending | pairs->parses | front->frog | gather->getter
+mem 40 unseen words (und_say): exact 0.013 letter match 0.524 (n=80)  e.g. boat->boot | bob->bloab | cats->catch | cold->colond | days->dies | drum->drown | egg->eage | egypt->exit
+mem unseen word pairs: exact 0.000 letter match 0.400 (n=80)  e.g. olga march->oblorts | plus paris->plisbrosp | spoon star->spowersto | havana mia->hoverame | pink cherry->plaptrai | frog snow->foagshee | brush tea->broshti | year lemon->varianv
+mem practised (sample): exact 0.210 letter match 0.657 (n=200)  e.g. calling->colling | future->fithree | joe->joa | stick->stak | dochon->ditting | allowable->lool | primary->promorm | computes->compotes

@@ -1,0 +1,2 @@
+SCORE2 pilot/nTe3.pt: exact 0.8667 | asked fact told first 0.857, told last 0.877  (n=900, 14.9 min)
+SCORE2 pilot/nUp1.pt: exact 0.8478 | asked fact told first 0.833, told last 0.864  (n=900, 10.3 min)  | vs pilot/nTe3.pt: -0.0189 +- 0.0130

@@ -1,0 +1,10 @@
+*.pt
+*.pt.*
+*.wav
+*.log
+wav_*/
+pilot/
+relay_archive/
+docker/app/
+__pycache__/
+spell_words.json

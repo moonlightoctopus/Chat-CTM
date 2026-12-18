@@ -1,0 +1,11 @@
+train/unseen/held sizes: 5928 494 366
+[plain  seed 1] step   500 loss 0.215 | train final 0.467 chain 0.467 | unseen-lead final 0.430 chain 0.430 | HELD-OUT combos final 0.130 chain 0.130 | 110s
+[plain  seed 1] step  1000 loss 0.019 | train final 0.900 chain 0.900 | unseen-lead final 0.815 chain 0.815 | HELD-OUT combos final 0.160 chain 0.160 | 224s
+[plain  seed 1] step  1500 loss 0.002 | train final 1.000 chain 1.000 | unseen-lead final 0.850 chain 0.850 | HELD-OUT combos final 0.135 chain 0.135 | 328s
+[plain  seed 1] step  2000 loss 0.001 | train final 1.000 chain 1.000 | unseen-lead final 0.870 chain 0.870 | HELD-OUT combos final 0.140 chain 0.140 | 428s
+[plain  seed 1] step  2500 loss 0.000 | train final 1.000 chain 1.000 | unseen-lead final 0.870 chain 0.870 | HELD-OUT combos final 0.135 chain 0.135 | 547s
+[plain  seed 1] step  3000 loss 0.001 | train final 1.000 chain 1.000 | unseen-lead final 0.870 chain 0.870 | HELD-OUT combos final 0.140 chain 0.140 | 661s
+      held: 'add zero and zero' -> 'zero'   (want 'zero')
+      held: 'zero plus zero what is it' -> 'four'   (want 'zero')
+      held: 'what is zero plus zero' -> 'four'   (want 'zero')
+      held: 'hey what is zero plus zero' -> 'four'   (want 'zero')

@@ -1,0 +1,4 @@
+pilot/lap_eyes_long.pt: 80 unseen phrasings | exact 0.125 | letter match 0.386
+per kind (n, exact, match): after 6 0.00 0.44 | animal 4 0.00 0.28 | before 2 0.50 0.50 | bigger 6 0.33 0.64 | calendar 4 0.00 0.37 | capital 3 0.33 0.45 | color 3 0.33 0.39 | feel 1 0.00 0.15 | kind 4 0.50 0.76 | like 3 0.33 0.58 | minus 7 0.00 0.21 | oddeven 3 0.67 0.73 | opposite 5 0.00 0.34 | smaller 8 0.00 0.33 | status 2 0.00 0.23 | sum2 13 0.00 0.25 | word 6 0.00 0.27
+UNDERSTANDING (answer classifier before it speaks): top-1 0.481, top-5 0.772 over 79 unseen questions whose answer it has seen  (free-running exact above = how often it actually SAYS it)
+UNDERSTANDING (question-kind classifier): 0.988 over 80

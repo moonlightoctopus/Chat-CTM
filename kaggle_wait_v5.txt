@@ -1,0 +1,157 @@
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.RUNNING"
+YOUR_KAGGLE_USER/chatctm-v5 has status "KernelWorkerStatus.COMPLETE"
+Downloading ctm.pt to kaggle_out_v5
+python : 
+At C:\Users\neilb\repo\AIs\ChatCTM\wait_kaggle.ps1:11 char:5
++     python -m kaggle kernels output $Kernel -p $OutDir 2>&1 | Out-Str ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  0%|          | 0.00/1.13M [00:00<?, ?B/s]
+ 89%|########8 | 1.00M/1.13M [00:00<00:00, 5.61MB/s]
+100%|##########| 1.13M/1.13M [00:00<00:00, 5.96MB/s]
+
+Output file downloaded to kaggle_out_v5\ctm.pt
+Downloading ctm.pt.best to kaggle_out_v5
+
+  0%|          | 0.00/1.13M [00:00<?, ?B/s]
+ 89%|########8 | 1.00M/1.13M [00:00<00:00, 4.96MB/s]
+100%|##########| 1.13M/1.13M [00:00<00:00, 5.43MB/s]
+
+Output file downloaded to kaggle_out_v5\ctm.pt.best
+chat_synth2.cpython-313.pyc: Skipping, found more recently modified local copy (use --force to force download)
+Downloading chat_synth3.cpython-313.pyc to kaggle_out_v5\ctm/__pycache__
+
+  0%|          | 0.00/7.71k [00:00<?, ?B/s]
+100%|##########| 7.71k/7.71k [00:00<00:00, 6.12MB/s]
+
+Output file downloaded to kaggle_out_v5\ctm/__pycache__/chat_synth3.cpython-313.pyc
+Downloading ctm.cpython-313.pyc to kaggle_out_v5\ctm/__pycache__
+
+  0%|          | 0.00/26.3k [00:00<?, ?B/s]
+100%|##########| 26.3k/26.3k [00:00<00:00, 917kB/s]
+
+Output file downloaded to kaggle_out_v5\ctm/__pycache__/ctm.cpython-313.pyc
+Downloading data_pipeline.cpython-313.pyc to kaggle_out_v5\ctm/__pycache__
+
+  0%|          | 0.00/7.78k [00:00<?, ?B/s]
+100%|##########| 7.78k/7.78k [00:00<00:00, 9.44MB/s]
+
+Output file downloaded to kaggle_out_v5\ctm/__pycache__/data_pipeline.cpython-313.pyc
+Downloading toy_chat.cpython-313.pyc to kaggle_out_v5\ctm/__pycache__
+
+  0%|          | 0.00/1.34k [00:00<?, ?B/s]
+100%|##########| 1.34k/1.34k [00:00<00:00, 110kB/s]
+
+Output file downloaded to kaggle_out_v5\ctm/__pycache__/toy_chat.cpython-313.pyc
+Downloading build_data.py to kaggle_out_v5\ctm
+
+  0%|          | 0.00/2.01k [00:00<?, ?B/s]
+100%|##########| 2.01k/2.01k [00:00<00:00, 1.98MB/s]
+
+Output file downloaded to kaggle_out_v5\ctm/build_data.py
+Downloading chat_synth.py to kaggle_out_v5\ctm
+
+  0%|          | 0.00/3.33k [00:00<?, ?B/s]
+100%|##########| 3.33k/3.33k [00:00<00:00, 1.96MB/s]
+
+Output file downloaded to kaggle_out_v5\ctm/chat_synth.py
+Downloading chat_synth2.py to kaggle_out_v5\ctm
+
+  0%|          | 0.00/6.15k [00:00<?, ?B/s]
+100%|##########| 6.15k/6.15k [00:00<00:00, 7.67MB/s]
+
+Output file downloaded to kaggle_out_v5\ctm/chat_synth2.py
+chat_synth3.py: Skipping, found more recently modified local copy (use --force to force download)
+Downloading ctm.py to kaggle_out_v5\ctm
+
+  0%|          | 0.00/14.9k [00:00<?, ?B/s]
+100%|##########| 14.9k/14.9k [00:00<00:00, 17.2MB/s]
+
+Output file downloaded to kaggle_out_v5\ctm/ctm.py
+Downloading data_pipeline.py to kaggle_out_v5\ctm
+
+  0%|          | 0.00/3.65k [00:00<?, ?B/s]
+100%|##########| 3.65k/3.65k [00:00<00:00, 5.23MB/s]
+
+Output file downloaded to kaggle_out_v5\ctm/data_pipeline.py
+toy_chat.py: Skipping, found more recently modified local copy (use --force to force download)
+Downloading train_chat.py to kaggle_out_v5\ctm
+
+  0%|          | 0.00/10.0k [00:00<?, ?B/s]
+100%|##########| 10.0k/10.0k [00:00<00:00, 15.1MB/s]
+
+Output file downloaded to kaggle_out_v5\ctm/train_chat.py
+Downloading data.pt to kaggle_out_v5
+
+  0%|          | 0.00/27.3M [00:00<?, ?B/s]
+  4%|3         | 1.00M/27.3M [00:00<00:05, 5.43MB/s]
+ 11%|#         | 3.00M/27.3M [00:00<00:02, 10.8MB/s]
+ 22%|##1       | 6.00M/27.3M [00:00<00:01, 14.4MB/s]
+ 33%|###2      | 9.00M/27.3M [00:00<00:01, 18.5MB/s]
+ 48%|####7     | 13.0M/27.3M [00:00<00:00, 22.6MB/s]
+ 59%|#####8    | 16.0M/27.3M [00:00<00:00, 23.5MB/s]
+ 70%|######9   | 19.0M/27.3M [00:00<00:00, 24.9MB/s]
+ 81%|########  | 22.0M/27.3M [00:01<00:00, 24.4MB/s]
+ 91%|#########1| 25.0M/27.3M [00:01<00:00, 23.5MB/s]
+100%|##########| 27.3M/27.3M [00:01<00:00, 21.3MB/s]
+
+Output file downloaded to kaggle_out_v5\data.pt
+Kernel log downloaded to kaggle_out_v5\chatctm-v5.log 
+
+downloaded

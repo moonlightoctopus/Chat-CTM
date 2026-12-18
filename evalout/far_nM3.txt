@@ -1,0 +1,43 @@
+
+und_farcol: exact 0.000 (n=150)
+   asked about the FIRST fact: 0.000 (n=75)
+   asked about the SECOND fact: 0.000 (n=75)
+   question type: what color is the ... (clue before answer): 0.000 (n=96)
+   question type: what is <colour> (answer before clue): 0.000 (n=54)
+      'the winzos is execute and the clear is timestamp what color is the winzos'  want 'the winzos is execute'  said 'the sock is red'   x
+      'the hun is protocol and the begin is ref what color is the begin'  want 'the begin is ref'  said 'the ked is red'   x
+      'the parents is applied and the produce is start what is applied'  want 'the parents'  said 'the book is pink'   x
+      'the hun is setkash and the claimed is votsten what is votsten'  want 'the claimed'  said 'than'   x
+      'the encode is zash and the grisses is pipes what color is the grisses'  want 'the grisses is pipes'  said 'the lamp is pink'   x
+      'the reeg is friendly and the marshal is recently what color is the reeg'  want 'the reeg is friendly'  said 'the bed is white'   x
+
+und_farwho: exact 0.000 (n=150)
+   asked about the FIRST fact: 0.000 (n=76)
+   asked about the SECOND fact: 0.000 (n=74)
+   question type: what does ... have: 0.000 (n=67)
+   question type: who has ...: 0.000 (n=83)
+      'poll has a begin and fillcolor has a smaller who has the begin'  want 'poll'  said 'eleven'   x
+      'exiting has a shut and total has a converter who has the shut'  want 'exiting'  said 'anna'   x
+      'trittreg has a holds and maps has a trebraim what does maps have'  want 'a trebraim'  said 'a cat'   x
+      'turn has a resumes and notify has a addresses who has the addresses'  want 'notify'  said 'ben'   x
+      'pprint has a protocol and moap has a cheeshsul what does moap have'  want 'a cheeshsul'  said 'a pig'   x
+      'bailbrash has a sung and effort has a josh what does bailbrash have'  want 'a sung'  said 'a fish'   x
+
+und_faryn: exact 0.144 (n=160)
+   answer is no: 0.221 (n=77)
+   answer is yes: 0.072 (n=83)
+      'the working is entity and the bring is extras is the bring extras'  want 'yes'  said 'the dru'   x
+      'the trittreg is converter and the ginweek is pombra is the trittreg pombra'  want 'no'  said 'the car'   x
+      'the turn is recursive is the turn pombra'  want 'no'  said 'no'
+      'the slidles is authority is the slidles exposes'  want 'no'  said 'the shoe'   x
+      'integrate has a fancier does integrate have a setkash'  want 'no'  said 'ben'   x
+      'the extras is hun and the groom is cheeshsul is the extras cheeshsul'  want 'no'  said 'til'   x
+
+und_farme: exact 0.000 (n=100)
+   asked about the FIRST fact: 0.000 (n=100)
+      'i have a stdio what do i have'  want 'you have a stdio'  said 'you have a ste'   x
+      'my name is confused what is my name'  want 'your name is confused'  said 'your name is green'   x
+      'my name is convert what is my name'  want 'your name is convert'  said 'your name is green'   x
+      'i like pukol what do i like'  want 'you like pukol'  said 'you like pillet'   x
+      'i like passes what do i like'  want 'you like passes'  said 'you like bis is red'   x
+      'my name is define what is my name'  want 'your name is define'  said 'your name is jack'   x

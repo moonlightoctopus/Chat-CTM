@@ -1,0 +1,7 @@
+test                        nUm1     nUn1
+one fact (900)            0.9133   0.9200   +0.0067 +- 0.0102
+two facts told (900)      0.8844   0.8944   +0.0100 +- 0.0098
+four facts told (450)     0.8689   0.8844   +0.0156 +- 0.0143
+changed fact: newer        0.836    0.836   
+ordinary questions        0.8875   0.9000   
+(24.8 min)

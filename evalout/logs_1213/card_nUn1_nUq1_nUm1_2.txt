@@ -1,0 +1,3 @@
+LONG pilot/nUn1.pt: exact 0.8911 | by place of the asked fact (1 = said first) 1:0.833 2:0.886 3:0.917 4:0.933  (n=450, 12.8 min)
+LONG pilot/nUq1.pt: exact 0.9044 | by place of the asked fact (1 = said first) 1:0.842 2:0.927 3:0.917 4:0.933  (n=450, 11.1 min)  | vs pilot/nUn1.pt: +0.0133 +- 0.0140
+LONG pilot/nUm1.pt: exact 0.8622 | by place of the asked fact (1 = said first) 1:0.789 2:0.927 3:0.870 4:0.857  (n=450, 8.6 min)  | vs pilot/nUn1.pt: -0.0289 +- 0.0157

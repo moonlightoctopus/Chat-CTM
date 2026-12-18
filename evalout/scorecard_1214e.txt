@@ -1,0 +1,26 @@
+### nUb1 (control) vs nUv1 (+common words)
+test                        nUb1     nUv1
+one fact (900)            0.8956   0.8489   -0.0467 +- 0.0144
+two facts told (900)      0.8722   0.8056   -0.0667 +- 0.0150
+four facts told (450)     0.8200   0.7667   -0.0533 +- 0.0196
+changed fact: newer        0.816    0.747   
+ordinary questions        0.8875   0.7812   
+(27.0 min)
+### spelling
+pilot/nUv1.pt: 'say X' (24 words per group)
+   never practised   7/24   (such words available: 746)  wrong e.g. ['mile->mail', 'headings->hedings', 'unsat->unset', 'affinity->affenity', 'lilypond->lila pond']
+   1-2 times        10/24   (such words available: 2955)  wrong e.g. ['docdict->docpect', 'fringe->frienge', 'behaved->behaived', 'culling->coling', 'squares->squers']
+   3-9 times        11/24   (such words available: 1909)  wrong e.g. ['varint->varrint', 'accessed->exestest', 'backtick->back tik', 'trapped->trapt', 'meant->ment']
+   10-49 times       5/24   (such words available: 1637)  wrong e.g. ['emits->imits', 'endidx->ndindig', 'adaptive->adaptiv', 'bytecode->byte goad', 'constant->constont']
+   50 or more       21/24   (such words available: 91)  wrong e.g. ['eagle->eagul', 'tell->tel', 'ball->boll']
+### chat exam
+   fact and question in one line    19/20   wanted 'the book is red', said 'the book red'
+   fact, then question              19/20   wanted 'the cup is blue', said 'the cop is blue'
+   two facts, then ask              11/20   wanted 'the book is brown', said 'the book is green'
+   a changed fact                   18/20   wanted 'your drum is green', said 'your drum is groday'
+   my name                          17/20   wanted 'your name is kim', said 'your name is jim'
+   who has what                     14/20   wanted 'a fox', said 'a foks'
+   say a common word                 8/20   wanted 'mother', said 'motter'
+   add two numbers                  20/20   
+pilot/nUv1.pt: 126/160
+Mon Dec 14 14:50:35 MST 2026

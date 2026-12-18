@@ -1,0 +1,170 @@
+"""LISTENING MEMORY (2026-12-07).  The speech area had no way to look BACK at what it had heard: everything had to be carried forward in its running state, so it learned
+practised words by heart and could not repeat a new one.  This gives it a short-term store of the sound it heard since it last spoke, and it learns WHERE in that store to
+look while it speaks (attention).  What is stored: the hearing layer's activity, the hearing head's letter guess and the raw ear input, one entry per moment that had sound.
+Its own speech ends a "turn": the next sound starts a fresh span.  The new output is zero at first, so a warm-started brain behaves exactly as before.
+
+forward() = whole time line at once (training); step() = one moment at a time (live).  Same equations."""
+import math
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+NONE = 257            # own-letter input when it is not speaking (stream.NONE)
+THR = 0.4             # a moment "has sound" when the bands average this far above silence (noise floor stays under .2, speech sits around 2)
+HANG = 4              # ... and for this many moments after (the brain's answer to a sound trails it a little)
+SPAN = 512            # live: how many past moments the store holds
+NPOS = 16             # position code: sines/cosines of "sound moments since this turn began"
+GUIDE_WIDTH = 4.0     # the looking aid: how close (in sound moments) counts as the right spot
+KC = 9                # each entry also describes the few moments before it
+
+
+class ListenMem(nn.Module):
+    def __init__(self, heard_dim, h_dim, n_mel=40, d=128, heads=4, dh=64, post=256, ptr=0, look2=False):
+        super().__init__()
+        self.heads, self.dh, self.d, self.ptr, self.look2 = heads, dh, d, ptr, look2
+        if look2:   # A SECOND LOOK, before the main one: first find a clue in what it heard (its sound and WHERE it was), then let that steer where the main look goes
+            self.find_q = nn.Linear(h_dim, 2 * dh); self.find_k = nn.Linear(d, 2 * dh); self.find_v = nn.Linear(d, 2 * dh)
+            self.find_pk = nn.Linear(2 * NPOS, 2 * dh, bias=False); self.find_pv = nn.Linear(2 * NPOS, 2 * dh, bias=False)
+            self.steer = nn.Linear(2 * dh + h_dim, 192); self.steer2 = nn.Linear(192, heads * dh)
+            nn.init.zeros_(self.steer2.weight); nn.init.zeros_(self.steer2.bias)      # no effect at first: a model with one look carries on unchanged
+        if ptr:     # POINTER heads: also drawn to a spot that starts somewhere in the heard sound and moves forward as it speaks (learned start, speed and width)
+            self.adv = nn.Linear(h_dim, 2); nn.init.zeros_(self.adv.weight)
+            with torch.no_grad(): self.adv.bias.copy_(torch.tensor([2.0, 1.5]))        # start: about 14 sound-moments in; speed: about 1.7 per speaking moment
+            self.width = nn.Parameter(torch.full((ptr,), math.log(5.0)))
+        self.val_in = nn.Linear(heard_dim + 256 + n_mel, d)
+        self.ctx = nn.Conv1d(d, d, KC, groups=d)
+        self.mix = nn.Linear(d, d)
+        self.wk = nn.Linear(d, heads * dh); self.wv = nn.Linear(d, heads * dh)
+        self.wp = nn.Linear(2 * NPOS, heads * dh, bias=False)
+        self.wq = nn.Linear(h_dim, heads * dh); self.qp = nn.Linear(h_dim, 128)
+        self.post = nn.GRU(128 + heads * dh, post, batch_first=True)
+        self.out = nn.Linear(post, 257)
+        nn.init.zeros_(self.out.weight); nn.init.zeros_(self.out.bias)
+        self.register_buffer("freq", torch.exp(torch.linspace(0.0, -math.log(200.0), NPOS)), persistent=False)
+
+    def _pos(self, c):                                                      # (...) sound-clock -> (..., 2*NPOS)
+        a = c.float()[..., None] * self.freq
+        return torch.cat([a.sin(), a.cos()], -1)
+
+    def _prior(self, mask, clock, where):
+        """allowed (B,1,t,s) + clock of every entry (B,s; entry 0 = the empty one) + pointer (B,t) -> additive attention mask (B,heads,t,s)"""
+        wid = self.width.exp().clamp(1.0, 60.0)
+        near = -0.5 * ((clock[:, None, None, :] - where[:, None, :, None]) / wid[None, :, None, None]) ** 2
+        near = torch.cat([near.new_full((*near.shape[:3], 1), -8.0), near[..., 1:]], -1)
+        add = torch.cat([near, near.new_zeros(near.shape[0], self.heads - self.ptr, *near.shape[2:])], 1)
+        return add.masked_fill(~mask, float("-inf"))
+
+    def _guide(self, q, k, allowed, clock):
+        """LOOKING training aid for head 0: self.guide = (stream, moment, fraction) rows saying where in the sound (0 = start, 1 = end) the letter it is about to say was heard.
+        q (B,t,dh), k (B,s,dh), allowed (B,t,s), clock (B,s) -> mean -log(attention that falls near that spot)"""
+        ib, it, frac = self.guide
+        if len(ib) == 0: return q.new_zeros(()).float()
+        sc = (q.float() @ k.float().transpose(-1, -2))[ib, it] / math.sqrt(self.dh)
+        ok = allowed[ib, it]; c = clock[ib]
+        logp = sc.masked_fill(~ok, float("-inf")).log_softmax(-1)
+        spot = frac * (c.masked_fill(~ok, -1.0).amax(-1) + 1.0) - 0.5
+        near = -0.5 * ((c - spot[:, None]) / GUIDE_WIDTH) ** 2
+        near = torch.cat([near.new_full((len(ib), 1), -30.0), near[:, 1:]], 1)
+        row = -torch.logsumexp((logp + near).masked_fill(~ok, float("-inf")), -1)
+        use = ok[:, 1:].any(-1).float()
+        return (row * use).sum() / use.sum().clamp(min=1.0)
+
+    def _steer(self, h1, ka, va, mask):
+        """h1 (B,t,h), find keys/values (B,s,2*dh), allowed (B,1,t,s) -> what to add to the main query (B,t,heads*dh)"""
+        B, T = h1.shape[:2]; two = lambda x: x.view(B, x.shape[1], 2, self.dh).transpose(1, 2)
+        q = self.find_q(h1)
+        got = F.scaled_dot_product_attention(two(q), two(ka.to(q.dtype)), two(va.to(q.dtype)), attn_mask=mask).transpose(1, 2).reshape(B, T, -1)
+        return self.steer2(torch.tanh(self.steer(torch.cat([got, h1.to(got.dtype)], -1))))
+
+    def _entry(self, mel, sil, heard, p):
+        return torch.tanh(self.val_in(torch.cat([heard, 3.0 * p.to(heard.dtype), (mel - sil).to(heard.dtype)], -1)))
+
+    def forward(self, mel, sil, fb, heard, p, h1):
+        """mel (B,T,40) ear input, sil (40,), fb (B,T) own letters, heard (B,T,H), p (B,T,256) letter guess, h1 (B,T,h_dim) speech-area state -> (B,T,257) to add to the mouth"""
+        B, T = fb.shape; heard = heard.float()
+        loud = ((mel - sil).float().mean(-1) > THR).float()
+        sound = (F.max_pool1d(F.pad(loud[:, None], (HANG, 0)), HANG + 1, 1)[:, 0] > 0) & (fb == NONE)
+        spoke = (fb != NONE).long().cumsum(1)                               # grows only while it speaks: sound moments with the same value belong to the same turn
+        cur = torch.where(sound, spoke, spoke.new_full((), -1)).cummax(1).values                       # turn of the latest sound so far (-1: none yet)
+        prev = F.pad(cur[:, :-1], (1, 0), value=-1)
+        cs = sound.long().cumsum(1)
+        base = torch.where(sound & (spoke != prev), cs - 1, cs.new_zeros(())).cummax(1).values
+        clock = (cs - 1 - base).clamp(min=0)
+        v = self._entry(mel, sil, heard, p)
+        c = self.ctx(F.pad(v.transpose(1, 2), (KC - 1, 0))).transpose(1, 2)
+        v = v + torch.tanh(self.mix(c))
+        k = self.wk(v) + self.wp(self._pos(clock).to(v.dtype)); val = self.wv(v)
+        q = self.wq(h1.to(v.dtype))
+        causal = torch.ones(T, T, dtype=torch.bool, device=fb.device).tril()
+        mask = causal[None] & sound[:, None, :] & (spoke[:, None, :] == cur[:, :, None])               # (B, t, s)
+        mask = torch.cat([~mask.any(-1, keepdim=True), mask], -1)[:, None]   # the empty entry only while there is nothing to look at (with it always open it learned to look THERE and ignore the memory)
+        if self.ptr:
+            a = self.adv(h1.float())
+            start = 7.0 * F.softplus(a[..., 0]); acc = (F.softplus(a[..., 1]) * (fb != NONE)).cumsum(1)
+            fresh = cur != prev
+            acc0 = torch.where(fresh, acc, acc.new_zeros(())).cummax(1).values       # (acc only grows, so cummax = the value at the latest turn start)
+            where = start + acc - acc0                                      # (B, t)
+            mask = self._prior(mask, F.pad(clock.float(), (1, 0)), where)
+        z = k.new_zeros(B, 1, k.shape[-1]); k = torch.cat([z, k], 1); val = torch.cat([z, val], 1)
+        if self.look2:
+            ps = self._pos(clock).to(v.dtype); za = k.new_zeros(B, 1, 2 * self.dh)
+            ka = torch.cat([za, (self.find_k(v) + self.find_pk(ps)).to(za.dtype)], 1); va = torch.cat([za, (self.find_v(v) + self.find_pv(ps)).to(za.dtype)], 1)
+            q = q + self._steer(h1.to(v.dtype), ka, va, mask).to(q.dtype)
+        split = lambda x: x.view(B, x.shape[1], self.heads, self.dh).transpose(1, 2)
+        self.guide_loss = None
+        if getattr(self, "guide", None) is not None: self.guide_loss = self._guide(split(q)[:, 0], split(k)[:, 0], mask[:, 0], F.pad(clock.float(), (1, 0)))
+        got = F.scaled_dot_product_attention(split(q), split(k.to(q.dtype)), split(val.to(q.dtype)), attn_mask=mask.to(q.dtype) if self.ptr else mask)
+        if getattr(self, "keep", False):                                    # for inspection / training aids: where it looked (B, heads, t, s) (s = 0 is the empty entry) + each entry's clock
+            sc = split(q) @ split(k.to(q.dtype)).transpose(-1, -2) / math.sqrt(self.dh)
+            sc = sc + mask.to(sc.dtype) if self.ptr else sc.masked_fill(~mask, float("-inf"))
+            self.last_att, self.last_clock = sc.float().softmax(-1), F.pad(clock.float(), (1, 0))
+        got = got.transpose(1, 2).reshape(B, T, -1)
+        x = torch.cat([torch.tanh(self.qp(h1.to(v.dtype))), got.to(v.dtype)], -1)
+        with torch.autocast(device_type=fb.device.type, enabled=False):
+            g, _ = self.post(x.float())
+        return self.out(g)
+
+    def zero_state(self, B, like):
+        dev = like.device; n = self.heads * self.dh
+        return dict(v=torch.zeros(B, KC - 1, self.d, device=dev), k=torch.zeros(B, SPAN, n, device=dev), val=torch.zeros(B, SPAN, n, device=dev),
+                    turn=torch.full((B, SPAN), -2, dtype=torch.long, device=dev), spoke=torch.zeros(B, dtype=torch.long, device=dev),
+                    cur=torch.full((B,), -1, dtype=torch.long, device=dev), clocks=torch.zeros(B, SPAN, device=dev), ka=torch.zeros(B, SPAN, 2 * self.dh, device=dev), va=torch.zeros(B, SPAN, 2 * self.dh, device=dev), acc=torch.zeros(B, device=dev), quiet=torch.full((B,), HANG + 1, dtype=torch.long, device=dev), clock=torch.zeros(B, dtype=torch.long, device=dev), t=0, h=None)
+
+    def step(self, mel, sil, fb, heard, p, h1, st):
+        """one moment: mel (B,40), fb (B,), heard (B,H), p (B,256), h1 (B,h_dim) -> ((B,257), new state)"""
+        B = fb.shape[0]
+        if st is None: st = self.zero_state(B, heard)
+        quiet = torch.where((mel - sil).float().mean(-1) > THR, torch.zeros_like(st["quiet"]), st["quiet"] + 1)      # moments since it was last loud
+        sound = (quiet <= HANG) & (fb == NONE)
+        spoke = st["spoke"] + (fb != NONE).long()
+        fresh = sound & (spoke != st["cur"])
+        cur = torch.where(sound, spoke, st["cur"])
+        clock = torch.where(fresh, torch.zeros_like(spoke), st["clock"] + sound.long())
+        v = self._entry(mel, sil, heard, p).float()
+        win = torch.cat([st["v"], v[:, None]], 1)
+        v = v + torch.tanh(self.mix(self.ctx(win.transpose(1, 2))[:, :, 0]))
+        k = self.wk(v) + self.wp(self._pos(clock).float()); val = self.wv(v)
+        i = st["t"] % SPAN
+        K, V, turn = st["k"], st["val"], st["turn"]
+        K[:, i] = k; V[:, i] = val; turn[:, i] = torch.where(sound, spoke, spoke.new_full((), -2))       # (written in place: the state is only ever passed forward)
+        n = min(st["t"] + 1, SPAN)
+        q = self.wq(h1.float())
+        mask = turn[:, :n] == cur[:, None]
+        mask = torch.cat([~mask.any(-1, keepdim=True), mask], -1)[:, None, None]
+        z = K.new_zeros(B, 1, K.shape[-1])
+        KA, VA = st["ka"], st["va"]
+        if self.look2:
+            ps = self._pos(clock).float(); KA[:, i] = self.find_k(v) + self.find_pk(ps); VA[:, i] = self.find_v(v) + self.find_pv(ps)
+            za = KA.new_zeros(B, 1, 2 * self.dh)
+            q = q + self._steer(h1.float()[:, None], torch.cat([za, KA[:, :n]], 1), torch.cat([za, VA[:, :n]], 1), mask)[:, 0]
+        acc, clocks = st["acc"], st["clocks"]; clocks[:, i] = clock.float()
+        if self.ptr:
+            a = self.adv(h1.float())
+            acc = torch.where(cur != st["cur"], torch.zeros_like(acc), acc + F.softplus(a[:, 1]) * (fb != NONE))
+            mask = self._prior(mask, F.pad(clocks[:, :n], (1, 0)), (7.0 * F.softplus(a[:, 0]) + acc)[:, None])
+        split = lambda x: x.view(B, x.shape[1], self.heads, self.dh).transpose(1, 2)
+        got = F.scaled_dot_product_attention(split(q[:, None]), split(torch.cat([z, K[:, :n]], 1)), split(torch.cat([z, V[:, :n]], 1)), attn_mask=mask)
+        x = torch.cat([torch.tanh(self.qp(h1.float())), got.transpose(1, 2).reshape(B, -1)], -1)
+        g, h = self.post(x[:, None], st["h"])
+        new = dict(v=win[:, 1:], k=K, val=V, turn=turn, ka=KA, va=VA, clocks=clocks, acc=acc, spoke=spoke, cur=cur, quiet=quiet, clock=clock, t=st["t"] + 1, h=h)
+        return self.out(g[:, 0]), new

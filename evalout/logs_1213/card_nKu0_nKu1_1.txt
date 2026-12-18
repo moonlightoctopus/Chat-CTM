@@ -1,0 +1,2 @@
+SCORE2 pilot/nKu0.pt: exact 0.6978 | asked fact told first 0.680, told last 0.716  (n=900, 15.0 min)
+SCORE2 pilot/nKu1.pt: exact 0.7089 | asked fact told first 0.670, told last 0.750  (n=900, 10.3 min)  | vs pilot/nKu0.pt: +0.0111 +- 0.0172

@@ -1,0 +1,5 @@
+pilot/rq24_cycle2.pt: 240 unseen phrasings | exact 0.212 | letter match 0.443
+per kind (n, exact, match): after 18 0.00 0.43 | animal 12 0.00 0.35 | before 6 0.83 0.98 | bigger 18 0.39 0.67 | calendar 12 0.00 0.26 | capital 9 0.33 0.44 | color 9 0.00 0.28 | feel 3 0.00 0.36 | kind 12 0.75 0.75 | like 9 0.44 0.73 | minus 21 0.00 0.22 | oddeven 9 0.67 0.76 | opposite 15 0.00 0.26 | smaller 24 0.29 0.53 | status 6 0.50 0.58 | sum2 39 0.03 0.29 | word 18 0.33 0.41
+UNDERSTANDING (answer classifier before it speaks): top-1 0.519, top-5 0.785 over 237 unseen questions whose answer it has seen  (free-running exact above = how often it actually SAYS it)
+UNDERSTANDING (question-kind classifier): 0.975 over 240
+SAYS WHAT IT UNDERSTOOD: when the answer classifier is right (123 questions) it says exactly that answer 0.31 of the time; when the classifier is wrong (114) it is exact 0.11

@@ -1,0 +1,2 @@
+UPDATE pilot/nTe3.pt: newer value 0.444 | outdated value 0.322 | something else 0.233  (n=450, 8.2 min)  e.g. [('you like cake', 'you like milk', 'you like cake'), ('the lamp is gray', 'the lamp is gray', 'the lamp is tan'), ('your name is lena', 'your name is lena', 'your name is ruth')]
+UPDATE pilot/nUp1.pt: newer value 0.793 | outdated value 0.047 | something else 0.160  (n=450, 7.1 min)  e.g. [('you like milk', 'you like milk', 'you like cake'), ('the lamp is gray', 'the lamp is gray', 'the lamp is tan'), ('your name is lena', 'your name is lena', 'your name is ruth')]

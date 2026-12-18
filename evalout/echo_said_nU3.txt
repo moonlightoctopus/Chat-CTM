@@ -1,0 +1,34 @@
+
+40 NEVER-PRACTISED single words (x2): n=80  said exact 0.138  said letter match 0.569 | hearing head letter match 0.851, wanted reply appears whole in what it heard 0.100
+   asked 'say boat'  heard 'say bot'  said 'book'
+   asked 'say bob'  heard 'say bub'  said 'blog'
+   asked 'say cats'  heard 'say kates'  said 'cance'
+   asked 'say cold'  heard 'say cuod'  said 'colog'
+   asked 'say days'  heard 'say dse'  said 'dates'
+   asked 'say drum'  heard 'say droum'  said 'drill'
+   asked 'say egg'  heard 'say gg'  said 'eate'
+   asked 'say egypt'  heard 'say jtt'  said 'hengzoop'
+   asked 'say eve'  heard 'say v'  said 'eate'
+   asked 'say february'  heard 'say fhibrry'  said 'farm yara'
+   asked 'say feel'  heard 'say fl'  said 'feel'
+   asked 'say hard'  heard 'say rd'  said 'var'
+   asked 'say house'  heard 'say hl'  said 'host'
+   asked 'say human'  heard 'say youmn'  said 'himmer'
+
+new pairs of two words: n=80  said exact 0.013  said letter match 0.506 | hearing head letter match 0.770, wanted reply appears whole in what it heard 0.000
+   asked 'say olga march'  heard 'syl gumorth'  said 'old bored'
+   asked 'say plus paris'  heard 'say plustprs'  said 'plus grass'
+   asked 'say spoon star'  heard 'say sponstr'  said 'star sun'
+   asked 'say havana mia'  heard 'say hvennmea'  said 'havana'
+   asked 'say pink cherry'  heard 'say pankchry'  said 'pleary three'
+   asked 'say frog snow'  heard 'say frogsnow'  said 'frog snow'
+   asked 'say brush tea'  heard 'say biest'  said 'breat spead tea'
+   asked 'say year lemon'  heard 'say yerlmen'  said 'young melon'
+
+PRACTISED sentences: n=60  said exact 0.117  said letter match 0.594 | hearing head letter match 0.761, wanted reply appears whole in what it heard 0.000
+   asked 'say multi'  heard 'say mlt'  said 'multi'
+   asked 'say world'  heard 'say wrold'  said 'word'
+   asked 'say mutable'  heard 'say myotlabl'  said 'nutumelle'
+   asked 'say slosh'  heard 'say slh'  said 'slosh'
+   asked 'say interfere'  heard 'say ndafr'  said 'incher'
+   asked 'say drop doop'  heard 'say druptop'  said 'drupled'

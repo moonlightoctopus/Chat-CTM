@@ -1,0 +1,35 @@
+{
+ "common": "--core pipe --ca_g 8 --ca_c 12 --pipe_l 6 --ca_k 3 --pipe_sep --pipe_chunk 32 --pipe_scan cumprod --pipe_mouth mean --cudnn_bench --pad_to 32 --stride 2 --data {data} --voice v0,v1,v2 --test_data {test} --test_voice v0 --init {init} --bs 16 --k 3 --threads 2 --ckpt --spont 0.03 --lr 1.5e-3 --lr_decay --ema 0.998 --aux_w 0.5 --kind_w 0.5 --first_w 3 --specaug --eval_every 400 --eval_n 24 --probe_every 100",
+ "exps": [
+  {
+   "name": "lr3e3",
+   "args": "--lr 3e-3",
+   "minutes": 75
+  },
+  {
+   "name": "lr7e4",
+   "args": "--lr 7e-4",
+   "minutes": 75
+  },
+  {
+   "name": "spont0",
+   "args": "--spont 0",
+   "minutes": 75
+  },
+  {
+   "name": "spont10",
+   "args": "--spont 0.1",
+   "minutes": 75
+  },
+  {
+   "name": "firstw1",
+   "args": "--first_w 1",
+   "minutes": 75
+  },
+  {
+   "name": "firstw6",
+   "args": "--first_w 6",
+   "minutes": 75
+  }
+ ]
+}

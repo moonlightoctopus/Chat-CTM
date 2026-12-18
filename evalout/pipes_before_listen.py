@@ -1,0 +1,311 @@
+"""PIPES AND VALVES: a grid brain that can be trained in parallel over time.
+
+The user's idea: treat the grid as pipes with valves instead of many separate nodes.  Each cell holds C signals (flows).  Per layer, a cell's flow
+only leaks and gets topped up:          h_t = a_t * h_(t-1) + (1 - a_t) * in_t
+where the VALVE a_t (0..1, per cell and signal) and the inflow in_t are set by what arrives through the PIPES from the 3x3x3 (or 5x5x5) neighbourhood
+in the layer below at that moment.  Because a cell's own flow is never squashed inside the loop, the whole time line can be computed at once (a
+parallel scan), not moment by moment - that is the speed-up.  Signals cross the grid by going up through stacked pipe layers (each layer moves
+them one neighbourhood further); squashing happens between layers.  Valves near 1 hold a signal for a long time (memory), near 0 pass it straight on.
+
+Live it runs moment by moment exactly like the other cores (same equations, recurrent form)."""
+import torch, torch.nn as nn, torch.nn.functional as F
+from torch.utils.checkpoint import checkpoint
+import pipes_fast
+
+NONE = 257
+
+
+def scan_log(a, b, h0):
+    """Same result as scan(), in O(T) work: h_t = sum_k (prod_{j=k+1..t} a_j) b_k + (prod_{j<=t} a_j) h0, done in log space so it stays exact for
+    long holds and fast leaks alike.  Signs of b are handled by splitting it into positive and negative parts."""
+    la = torch.log(a.clamp(min=1e-6))
+    L = torch.cumsum(la, 1)                                                   # log of the product of valves up to t
+    tiny = -1e4
+    lp = torch.where(b > 0, torch.log(b.clamp(min=1e-30)), torch.full_like(b, tiny))
+    ln = torch.where(b < 0, torch.log((-b).clamp(min=1e-30)), torch.full_like(b, tiny))
+    hp = torch.exp(L + torch.logcumsumexp(lp - L, 1)); hn = torch.exp(L + torch.logcumsumexp(ln - L, 1))
+    return hp - hn + torch.exp(L) * h0.unsqueeze(1)
+
+
+def scan_cumprod(a, b, h0, block=16):
+    """Same recurrence, cheapest form: inside blocks of 16 moments use running products (no log/exp), carry the flow between blocks.
+    a is clamped >= 0.05, so a product of 16 valves is >= 1.5e-21 and the division stays exact in float32."""
+    B, T = a.shape[:2]; outs = []; h = h0
+    for s in range(0, T, block):
+        A = a[:, s:s + block].clamp(min=0.05); Bb = b[:, s:s + block]
+        P = torch.cumprod(A, 1)
+        hb = P * (h.unsqueeze(1) + torch.cumsum(Bb / P, 1))
+        outs.append(hb); h = hb[:, -1]
+    return torch.cat(outs, 1)
+
+
+SCAN = {'fn': None}
+
+
+class LinScan(torch.autograd.Function):
+    """h_t = a_t*h_(t-1) + b_t with a hand-written backward: the gradient of a linear recurrence is the same recurrence run backwards in time
+    (g_t = dL/dh_t + a_(t+1) g_(t+1)), so both directions are one fast scan each and autograd stores nothing inside."""
+    @staticmethod
+    def forward(ctx, a, b, h0):
+        with torch.no_grad(): h = SCAN['fn'](a, b, h0)
+        ctx.save_for_backward(a, h, h0); return h
+
+    @staticmethod
+    def backward(ctx, dh):
+        a, h, h0 = ctx.saved_tensors
+        with torch.no_grad():
+            a_next = torch.cat([a[:, 1:], torch.ones_like(a[:, :1])], 1)             # a_(t+1); nothing after the last moment
+            g = SCAN['fn'](a_next.flip(1), dh.flip(1), torch.zeros_like(h0)).flip(1)   # reverse-time scan
+            h_prev = torch.cat([h0.unsqueeze(1), h[:, :-1]], 1)
+            da = g * h_prev; db = g; dh0 = a[:, 0] * g[:, 0]
+        return da, db, dh0
+
+
+def scan(a, b, h0):
+    """h_t = a_t*h_(t-1) + b_t for all t at once (recursive doubling over the time axis 1).  a,b: (B,T,...), h0: (B,...)."""
+    A, Bv, d, T = a, b, 1, a.shape[1]
+    while d < T:
+        Bv = torch.cat([Bv[:, :d], Bv[:, d:] + A[:, d:] * Bv[:, :-d]], 1)
+        A = torch.cat([A[:, :d], A[:, d:] * A[:, :-d]], 1)
+        d *= 2
+    return Bv + A * h0.unsqueeze(1)
+
+
+def _taps(xp, offs, p, shape, w, sign=1):
+    """sum_i w[:, i] * (padded xp shifted by sign*offs[i])"""
+    G0, G1, G2 = shape; out = None
+    for i, (a, b, c) in enumerate(offs):
+        s = xp[:, :, p + sign * a:p + sign * a + G0, p + sign * b:p + sign * b + G1, p + sign * c:p + sign * c + G2]
+        t = w[:, i].view(1, -1, 1, 1, 1) * s
+        out = t if out is None else out.add_(t)
+    return out
+
+
+class DWTaps(torch.autograd.Function):
+    """depthwise 'pipes': out[z] = sum_i w_i * x[z + off_i] (zero outside).  Hand-written backward: no per-slice zero tensors."""
+    @staticmethod
+    def forward(ctx, x, w, offs, p):
+        xp = F.pad(x, (p,) * 6); ctx.save_for_backward(x, w); ctx.offs, ctx.p = offs, p
+        return _taps(xp, offs, p, x.shape[2:], w)
+
+    @staticmethod
+    def backward(ctx, g):
+        x, w = ctx.saved_tensors; offs, p = ctx.offs, ctx.p; G0, G1, G2 = x.shape[2:]
+        gp = F.pad(g, (p,) * 6); gx = _taps(gp, offs, p, x.shape[2:], w, sign=-1)
+        xp = F.pad(x, (p,) * 6)
+        gw = torch.stack([(g * xp[:, :, p + a:p + a + G0, p + b:p + b + G1, p + c:p + c + G2]).sum((0, 2, 3, 4)) for a, b, c in offs], 1)
+        return gx, gw, None, None
+
+
+class DWPipes(nn.Module):
+    """depthwise k^3 pipes as shifted multiply-adds (no grouped Conv3d, whose GPU backward is slow).
+    mode 'shift': exactly the depthwise conv (k^3 taps).  mode 'axes': flow along z, then y, then x (3k taps, a cheaper pipe shape)."""
+    def __init__(self, C, k, mode='shift'):
+        super().__init__()
+        self.k, self.mode, p = k, mode, k // 2
+        r = range(-p, p + 1)
+        if mode == 'shift':
+            self.weight = nn.Parameter(nn.Conv3d(C, C, k, groups=C).weight.detach().clone())
+            self.offs = [(a, b, c) for a in r for b in r for c in r]
+        else:
+            self.weight = nn.Parameter(torch.randn(3, C, k) / k + torch.eye(k)[p].view(1, 1, k) * 0.5)
+            self.axes = [[tuple(o if d == ax else 0 for d in range(3)) for o in r] for ax in range(3)]
+        self.bias = nn.Parameter(torch.zeros(C))
+
+    def forward(self, x):                                                        # x: (N, C, G, G, G)
+        p = self.k // 2
+        if self.mode == 'shift': out = DWTaps.apply(x, self.weight.flatten(1), self.offs, p)
+        else:
+            out = x
+            for ax in range(3): out = DWTaps.apply(out, self.weight[ax], self.axes[ax], p)
+        return out + self.bias.view(1, -1, 1, 1, 1)
+
+
+class DW2D(nn.Module):
+    """depthwise k^3 conv computed as ONE depthwise 2D conv (depth folded into the batch, k output channels per signal = one per z-tap) plus k shifted adds
+    along depth.  Same maths as nn.Conv3d(C, C, k, groups=C) (weights have its layout), but uses cuDNN's 2D depthwise path instead of PyTorch's slow native 3D kernel."""
+    def __init__(self, C, k):
+        super().__init__()
+        ref = nn.Conv3d(C, C, k, groups=C); self.weight = nn.Parameter(ref.weight.detach().clone()); self.bias = nn.Parameter(ref.bias.detach().clone()); self.C, self.k = C, k
+
+    def forward(self, x):                                                        # (N, C, Gz, Gy, Gx)
+        N, C, Gz, Gy, Gx = x.shape; k, p = self.k, self.k // 2
+        x2 = x.permute(0, 2, 1, 3, 4).reshape(N * Gz, C, Gy, Gx)
+        u = F.conv2d(x2, self.weight.reshape(C * k, 1, k, k), None, padding=p, groups=C)          # (N*Gz, C*k, Gy, Gx)
+        u = u.view(N, Gz, C, k, Gy, Gx); out = None
+        for i in range(k):
+            s = i - p; ui = u[:, :, :, i]                                        # out[z] += u_i[z + s]
+            if s > 0: ui = F.pad(ui[:, s:], (0, 0, 0, 0, 0, 0, 0, s))
+            elif s < 0: ui = F.pad(ui[:, :Gz + s], (0, 0, 0, 0, 0, 0, -s, 0))
+            out = ui if out is None else out + ui
+        return out.permute(0, 2, 1, 3, 4) + self.bias.view(1, -1, 1, 1, 1)
+
+
+class PipeLayer(nn.Module):
+    def __init__(self, G, C, k, sep=False, dw='conv', spatial=True):
+        super().__init__()
+        if not spatial:                                                          # a 'floor' with no neighbour flow: signals only mix inside each cell (much cheaper)
+            self.pipes = nn.Conv3d(C, 2 * C, 1); pw = self.pipes
+        elif sep:                                                                  # cheap pipes: each signal flows to neighbours on its own, then signals mix in the cell
+            first = nn.Conv3d(C, C, k, padding=k // 2, groups=C) if dw == 'conv' else DW2D(C, k) if dw == 'z2d' else DWPipes(C, k, dw)
+            self.pipes = nn.Sequential(first, nn.Conv3d(C, 2 * C, 1))
+            pw = self.pipes[1]
+        else:
+            self.pipes = nn.Conv3d(C, 2 * C, k, padding=k // 2)                 # what flows in from the neighbourhood, and how far each valve opens
+            pw = self.pipes
+        self.cell = nn.Parameter(torch.zeros(1, C, G, G, G))                     # each cell's own tuning
+        with torch.no_grad():
+            pw.weight.mul_(0.5)
+            pw.bias[C:].copy_(torch.linspace(0.0, 4.0, C))               # valves from 'pass straight on' (0.5) to 'hold for ~50 moments' (0.98)
+        self.C = C
+
+    def gates(self, x):                                                          # x: (N, C, G, G, G) -> valve a, inflow b
+        z = self.pipes(x); inflow, valve = z[:, :self.C] + self.cell, torch.sigmoid(z[:, self.C:])
+        return valve, (1 - valve) * inflow
+
+
+class LiveStep(nn.Module):
+    """One moment of the whole brain as a single module (state stacked as (L,B,C,G,G,G)) so it can be traced, frozen and fused for fast live running."""
+    def __init__(self, m):
+        super().__init__(); self.m = m
+
+    def forward(self, hs, mel, fb):
+        m = self.m; x = m._input(mel, fb); new = []
+        for li, lay in enumerate(m.layers):
+            a, b = lay.gates(x); h = a * hs[li] + b; new.append(h); x = x + torch.tanh(h)
+        top = x.mean(2) if m.mouth_kind == 'mean' else x[:, :, m.G // 2:].mean(2) if m.mouth_kind == 'upper' else x[:, :, -1]
+        return torch.stack(new), m.mouth(torch.tanh(top).flatten(1))
+
+
+class StreamPipe(nn.Module):
+    def __init__(self, G=8, C=16, L=8, k=3, n_mel=40, emb=16, spont=0.0, chunk=128, sep=False, fast_scan=True, scan_kind='log', mouth='face', dw='conv', rates=None, spatial_every=1, n_aux=0, n_kind=0, motor=0, inner=0, hear_at=None, eye_dim=0, n_ops=0, n_opsg=0):
+        super().__init__()
+        self.mouth_kind = mouth
+        self.rates = list(rates) if rates else [1] * L                           # clockwork: layer li updates every rates[li] moments (slow floors on top)
+        assert len(self.rates) == L and all(chunk % r == 0 for r in self.rates), 'chunk must be a multiple of every layer rate'
+        if mouth == 'face' and (L // spatial_every) * (k // 2) < G - 1:                             # flow moves one neighbourhood per layer, so the far face must be reachable
+            raise ValueError(f'pipes: ear at z=0 cannot reach the mouth at z={G-1} through {L} layers of size-{k} pipes (reach {L*(k//2)}); use mouth="mean" or more layers')
+        self.G, self.C, self.L, self.spont, self.chunk, self.ckpt = G, C, L, spont, chunk, False
+        self.hear_at = L // 2 if hear_at is None else hear_at                  # the hearing aid reads the grid after this layer
+        self.emb = nn.Embedding(258, emb)
+        self.ear = nn.Linear(n_mel + emb, C * G * G)                             # sound + its own last letter -> the face z=0
+        self.layers = nn.ModuleList([PipeLayer(G, C, k, sep, dw, spatial=(i % spatial_every == 0)) for i in range(L)])
+        self.fast_scan = fast_scan
+        SCAN['fn'] = scan_cumprod if scan_kind == 'cumprod' else scan_log
+        self.mouth = nn.Linear(C * G * G, 257)                                   # top layer, face z=G-1
+        self.hear_head = nn.Linear(C * G * G, 257)                               # layer L//2, face x=0 (training aid)
+        self.eye = nn.Linear(eye_dim, C * G * G) if eye_dim else None            # the EYES: a small picture (flattened) lands on the y=0 face of the grid, like the ear's sound lands on z=0
+        self.kind = nn.Linear(C * G * G, n_kind) if n_kind else None             # training aid: what KIND of question is it (greeting, name, sum, ...)?
+        self.aux = nn.Linear(C * G * G, n_aux) if n_aux else None                # training aid: which ANSWER is this question?  (read just before it starts to answer)
+        self.ops = nn.Linear(C * G * G, n_ops) if n_ops else None                # training aid: WHICH TWO NUMBERS does the question contain (first and second operand, 21-way each), read just before it answers
+        self.motor_n = motor                                                     # SPEECH AREA: a small recurrent network between understanding and the mouth
+        if motor:                                                                # (it keeps its place in the word it is saying; learned like everything else)
+            self.motor_in = nn.Linear(C * G * G, 128); self.motor_fb = nn.Embedding(258, 32)
+            self.motor = nn.GRU(160, motor, batch_first=True); self.motor_out = nn.Linear(motor, 257)
+            nn.init.zeros_(self.motor_out.weight); nn.init.zeros_(self.motor_out.bias)    # silent at first: a warm-started brain behaves exactly as before
+        self.inner = nn.Linear(257, 128, bias=False) if (inner and motor) else None   # INNER EAR: the speech area also hears the model's OWN guess of the letters it is listening to (the hearing head)
+        if self.inner is not None: nn.init.zeros_(self.inner.weight)                     # (zero at first: a warm-started brain behaves exactly as before)
+        self.ops_g = nn.Linear(motor, n_opsg) if (n_opsg and motor) else None    # training aid: the SPEECH AREA's own state must hold both numbers of the question (read in the same quiet moments)
+        self.register_buffer("silence", torch.zeros(n_mel))
+
+    def _input(self, mel, fb):                                                   # (..., 40), (...) -> (..., C, G, G, G) with the ear face filled
+        img = None
+        if mel.shape[-1] > 40: img, mel = mel[..., 40:], mel[..., :40]            # frames carry [40 sound bands | the picture]; a model without eyes just hears the sound
+        u = self.ear(torch.cat([mel, self.emb(fb)], -1)).view(*mel.shape[:-1], self.C, self.G, self.G)
+        x = u.new_zeros(*u.shape[:-2], self.G, self.G, self.G)
+        x[..., 0, :, :] = u
+        if img is not None and self.eye is not None: x[..., 0, :] = x[..., 0, :] + self.eye(img).view(*mel.shape[:-1], self.C, self.G, self.G)
+        if self.spont > 0: x = x + self.spont * (torch.rand_like(x) < 0.01).float() * torch.randn_like(x)
+        return x
+
+    # ---- training: whole time line in parallel (chunk by chunk, carrying each layer's flow over) ----
+    def _chunk(self, mel_c, fb_c, *hs):
+        B, Tc = mel_c.shape[:2]; x = self._input(mel_c, fb_c); new, hear = [], None
+        for li, lay in enumerate(self.layers):
+            r = self.rates[li]; scn = LinScan.apply if self.fast_scan else scan
+            if r == 1:
+                a, b = lay.gates(x.reshape(B * Tc, self.C, self.G, self.G, self.G))
+                h = scn(a.view(B, Tc, *a.shape[1:]), b.view(B, Tc, *b.shape[1:]), hs[li])
+                new.append(h[:, -1]); x = x + torch.tanh(h)
+            else:                                                                # slow floor: fires at the END of each window of r moments (mean of the window), its answer is used from the NEXT window on
+                pad = (-Tc) % r; xp = x if pad == 0 else torch.cat([x, x[:, -1:].expand(-1, pad, -1, -1, -1, -1)], 1); Tn = xp.shape[1] // r
+                pooled = xp.reshape(B, Tn, r, self.C, self.G, self.G, self.G).mean(2)
+                a, b = lay.gates(pooled.reshape(B * Tn, self.C, self.G, self.G, self.G))
+                h = scn(a.view(B, Tn, *a.shape[1:]), b.view(B, Tn, *b.shape[1:]), hs[li])          # (B, Tn, ...)
+                new.append(h[:, -1])
+                held = torch.cat([hs[li].unsqueeze(1), h[:, :-1]], 1).repeat_interleave(r, dim=1)[:, :Tc]
+                x = x + torch.tanh(held)
+            if li == self.hear_at: hear = torch.tanh(x[:, :, :, :, 0]).flatten(2)
+        top = x.mean(3) if self.mouth_kind == 'mean' else x[:, :, :, self.G // 2:].mean(3) if self.mouth_kind == 'upper' else x[:, :, :, -1]         # mean: the mouth listens to the whole top layer (every depth)
+        return (torch.tanh(top).flatten(2), hear, *new)
+
+    def forward(self, mel, fb):
+        B, T, _ = mel.shape
+        if getattr(self, "fast_core", False) and pipes_fast.supported(self):      # persistent GPU kernels (pipes_fast.py): same equations, ~no memory traffic
+            feats, heard = pipes_fast.run_core(self, mel, fb, amin=getattr(self, "fast_amin", 0.05))
+        else:
+            hs = [mel.new_zeros(B, self.C, self.G, self.G, self.G) for _ in range(self.L)]; O, Hs = [], []
+            for s in range(0, T, self.chunk):
+                args = (mel[:, s:s + self.chunk], fb[:, s:s + self.chunk], *hs)
+                out = checkpoint(self._chunk, *args, use_reentrant=False) if (self.ckpt and self.training) else self._chunk(*args)
+                O.append(out[0]); Hs.append(out[1]); hs = list(out[2:])
+            feats = torch.cat(O, 1); heard = torch.cat(Hs, 1)
+        said = self.mouth(feats); hl = self.hear_head(heard)
+        if self.motor_n: said = said + self._speech(feats, fb, None, hl)[0]
+        outs = (said, hl)
+        if self.training and self.ops is not None: self._ops = self.ops(feats)       # read by the training loop (not part of the outputs: every other path stays as it was)
+        if self.training:
+            if self.aux is not None: outs = outs + (self.aux(feats),)
+            if self.kind is not None: outs = outs + (self.kind(feats),)
+        return outs
+
+    def _speech(self, feats, fb, mh, hl=None):                                   # (B, T, features), (B, T) own letters, memory, hearing-head letters -> (what to add to the mouth, memory)
+        u = self.motor_in(feats)
+        if self.inner is not None and hl is not None:
+            p = hl.detach().float().softmax(-1); p = torch.cat([p[..., :256], torch.zeros_like(p[..., 256:])], -1)   # letters only: the ever-present 'blank' would act as a huge extra bias
+            u = u + 10.0 * self.inner(p).to(u.dtype)                  # gain: starting from zero the link otherwise stays too weak to matter (rms .011 after 90 min)
+        inp = torch.cat([torch.tanh(u), self.motor_fb(fb)], -1)
+        with torch.autocast(device_type=feats.device.type, enabled=False):
+            if mh is None and getattr(self, "gru_fast", False) and self.training and torch.is_grad_enabled() and inp.dim() == 3:
+                import gru_fast
+                if gru_fast.supported(inp, self.motor_n): g, mh = gru_fast.run(inp.float(), self.motor), None          # one tensor-core kernel per time step (training only)
+                else: g, mh = self.motor(inp.float(), mh)
+            elif mh is None and getattr(self, "gru_graph", False) and self.training and torch.is_grad_enabled() and inp.is_cuda and inp.dim() == 3 and inp.shape[1] > 8:
+                if not hasattr(self, "_gg"): import gru_graph; self._gg = gru_graph.GraphedGRU(self.motor)
+                g, mh = self._gg(inp.float()), None                                   # CUDA-graph replay (training only)
+            else: g, mh = self.motor(inp.float(), mh)
+        if self.training and self.ops_g is not None and g.dim() == 3: self._ops_g = self.ops_g(g.float())     # read by the training loop
+        return self.motor_out(g.float()).to(feats.dtype), mh
+
+    # ---- live: moment by moment (identical equations) ----
+    def begin(self): pass
+    def zero_state(self, B, like):
+        z = lambda: like.new_zeros(B, self.C, self.G, self.G, self.G)
+        hs = [z() if r == 1 else (z(), z()) for r in self.rates]
+        return (hs, like.new_zeros(B, self.C, self.G, self.G), 0, (None, None)), None
+    def step(self, state, _, mel_t, fb):
+        hs, t = state[0], state[2]; mh = state[3][0] if len(state) > 3 else None; x = self._input(mel_t, fb); new = []; heard = None
+        for li, lay in enumerate(self.layers):
+            r = self.rates[li]
+            if r == 1:
+                a, b = lay.gates(x); h = a * hs[li] + b; new.append(h); x = x + torch.tanh(h)
+            else:
+                h, acc = hs[li]; acc = acc + x; x = x + torch.tanh(h)             # use the held answer; update only at the end of the window
+                if (t + 1) % r == 0: a, b = lay.gates(acc / r); h = a * h + b; acc = torch.zeros_like(acc)
+                new.append((h, acc))
+            if li == self.hear_at and self.inner is not None: heard = torch.tanh(x[:, :, :, 0]).flatten(1)
+        top = torch.tanh(x.mean(2) if self.mouth_kind == 'mean' else x[:, :, self.G // 2:].mean(2) if self.mouth_kind == 'upper' else x[:, :, -1]); sp = None
+        if self.motor_n: sp, mh = self._speech(top.flatten(1)[:, None], fb[:, None], mh, None if heard is None else self.hear_head(heard)[:, None]); sp = sp[:, 0]
+        return (new, top, t + 1, (mh, sp)), None
+    def speak_logits(self, state):
+        said = self.mouth(state[1].flatten(1))
+        return said + state[3][1] if (len(state) > 3 and state[3][1] is not None) else said
+
+    def make_live(self, B=1):
+        """Compiled one-moment function for live chat: returns (fn, state0) with fn(state, mel_t, fb) -> (state, logits), or None if this layout needs the plain step()."""
+        if any(r != 1 for r in self.rates) or self.motor_n: return None
+        wrap = LiveStep(self).eval(); hs0 = torch.zeros(self.L, B, self.C, self.G, self.G, self.G)
+        with torch.no_grad():
+            tr = torch.jit.trace(wrap, (hs0, torch.zeros(B, 40), torch.full((B,), 257, dtype=torch.long)), check_trace=False)
+            tr = torch.jit.freeze(tr.eval()); tr = torch.jit.optimize_for_inference(tr)
+        return tr, hs0

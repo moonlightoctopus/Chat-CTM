@@ -1,0 +1,5 @@
+pilot/lap_p17.pt: 240 unseen phrasings | exact 0.121 | letter match 0.424
+per kind (n, exact, match): after 18 0.00 0.52 | animal 12 0.00 0.38 | before 6 0.00 0.12 | bigger 18 0.22 0.67 | calendar 12 0.00 0.28 | capital 9 0.33 0.46 | color 9 0.00 0.37 | feel 3 0.00 0.36 | kind 12 0.33 0.40 | like 9 0.11 0.61 | minus 21 0.14 0.34 | oddeven 9 0.67 0.73 | opposite 15 0.00 0.25 | smaller 24 0.21 0.52 | status 6 0.00 0.22 | sum2 39 0.08 0.42 | word 18 0.00 0.32
+UNDERSTANDING (answer classifier before it speaks): top-1 0.473, top-5 0.764 over 237 unseen questions whose answer it has seen  (free-running exact above = how often it actually SAYS it)
+UNDERSTANDING (question-kind classifier): 1.000 over 240
+SAYS WHAT IT UNDERSTOOD: when the answer classifier is right (114 questions) it says exactly that answer 0.17 of the time; when the classifier is wrong (123) it is exact 0.08

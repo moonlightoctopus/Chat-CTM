@@ -1,0 +1,3 @@
+pilot/q2C3.pt: 328 unseen phrasings | exact 0.250 | letter match 0.618
+per kind (n, exact, match): ? 328 0.25 0.62
+COUNTING answers: 227 | final answer right 0.273 | whole chain right 0.251

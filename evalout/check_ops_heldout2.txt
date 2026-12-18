@@ -1,0 +1,14 @@
+data_mathh.pt  exchanges  171 | first number right 0.532 | second number right 0.947 | BOTH right 0.497
+      ?        n  71: first number 0.58  second 0.94  both 0.56
+      a first  n  83: first number 0.47  second 0.96  both 0.43
+      a last   n  17: first number 0.65  second 0.88  both 0.53
+      double   n   9: first number 0.67  second 1.00  both 0.67
+      minus    n  75: first number 0.57  second 0.96  both 0.55
+      sum2     n  87: first number 0.48  second 0.93  both 0.44
+data_mathu.pt  exchanges  158 | first number right 0.747 | second number right 0.975 | BOTH right 0.728
+      ?        n  57: first number 0.63  second 0.98  both 0.63
+      a first  n  82: first number 0.78  second 0.99  both 0.77
+      a last   n  19: first number 0.95  second 0.89  both 0.84
+      double   n   5: first number 1.00  second 1.00  both 1.00
+      minus    n  90: first number 0.77  second 0.97  both 0.74
+      sum2     n  63: first number 0.70  second 0.98  both 0.68
