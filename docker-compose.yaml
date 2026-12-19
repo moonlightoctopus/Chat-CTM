@@ -3,7 +3,8 @@
 #   Check files and GPU:   docker compose build && docker compose run --rm chatctm python /app/runner.py --check
 #   Start training:        docker compose up -d --build
 #   Logs:                  docker compose logs -f
-#   Stop / resume:         docker compose stop / start
+#   Stop / resume:         docker compose stop / start      (a new container starts a new dated results folder)
+#   Continue an old run:   CTM_RUN=<folder name> docker compose up -d
 # Older graphics driver: TORCH_INDEX=https://download.pytorch.org/whl/cu126 docker compose ... up -d --build
 # No GPU (CPU smoke test): docker compose --profile cpu up -d --build chatctm-cpu
 # Data and results are folders on dgx-spark; elsewhere set CTM_DATA and CTM_OUT.
@@ -27,9 +28,12 @@ services:
         read_only: true
         bind:
           create_host_path: false   # a wrong path must fail, not start on an empty folder
-      - type: bind             # queue, logs and trained models
+      - type: bind             # one folder per run: <date>-<hhmmss>
         source: ${CTM_OUT:-/srv/timemachine-local/llm-training-grounds/output}
         target: /ctm
+      - /etc/localtime:/etc/localtime:ro   # name the folders in the host's time zone
+    environment:
+      CTM_RUN: ${CTM_RUN:-}
     deploy:
       resources:
         reservations:

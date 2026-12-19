@@ -10,7 +10,6 @@ RUN pip install --no-cache-dir --index-url ${TORCH_INDEX} torch==${TORCH_VERSION
 
 # code and jobs; the large data and models are mounted at /data, results go to /ctm
 COPY app/run /app/run
-RUN ln -s /ctm/out /app/run/out
 COPY app/queue /app/seed/queue
 COPY runner.py /app/runner.py
 

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """The laptop's job runner, inside the container.  Practice data and starting models are read from the /data mount (data_*.pt, pilot/*.pt).
-Everything that changes lives in the /ctm mount (queue, done, failed, logs, out), so it survives the container.
+Everything that changes lives in the /ctm mount, in one folder per run: /ctm/<date>-<hhmmss>/ (queue, done, failed, logs, out, runner.log).
+A new container starts a new run; a restarted one continues its own. CTM_RUN=<folder name> makes a new container continue an old run.
 Jobs run one after another in name order; a job stays in queue/ until it finishes, so after a restart it resumes from its autosave.
-A job is {"action": "stream", "args": [...]}: drop a new .json into /ctm/queue and it is picked up.
+A job is {"action": "stream", "args": [...]}: drop a new .json into the run's queue and it is picked up.
 python runner.py --check     only reports whether the files, the GPU and its kernels are ready: trains nothing, writes nothing"""
 import glob, json, os, shutil, subprocess, sys, sysconfig, time
 
-APP = os.environ.get("CTM_APP", "/app"); H = os.environ.get("CTM", "/ctm"); DATA = os.environ.get("CTM_DATA", "/data"); RUN = APP + "/run"
+APP = os.environ.get("CTM_APP", "/app"); ROOT = os.environ.get("CTM", "/ctm"); DATA = os.environ.get("CTM_DATA", "/data"); RUN = APP + "/run"
+H = None              # the folder of this run, set by prepare()
 FILE_ARGS = ("--data", "--data2", "--test_data", "--recall", "--recall_test", "--math_test", "--cot", "--ops_map", "--recipe")
 
 
@@ -32,17 +34,30 @@ def check():
     return sorted(lack)
 
 
+def run_folder():
+    """the folder of this run; its name is kept inside the container, so a restart finds it again"""
+    note = APP + "/run_name"
+    if not has(note):
+        with open(note, "w") as f: f.write(os.environ.get("CTM_RUN") or time.strftime("%Y-%m-%d-%H%M%S"))
+    with open(note) as f: return f"{ROOT}/{f.read().strip()}"
+
+
 def prepare():
-    """links the data into the run folder; on the first start only, the starting models and the queued jobs go into /ctm"""
+    """sets up this run's folder and returns it; the starting models and the queued jobs are copied in only once"""
+    global H
+    H = run_folder()
     for d in ("queue", "done", "failed", "logs", "out"): os.makedirs(f"{H}/{d}", exist_ok=True)
     for f in glob.glob(DATA + "/*.pt"):
         link = f"{RUN}/{os.path.basename(f)}"
         if not os.path.lexists(link): os.symlink(f, link)
+    if os.path.lexists(RUN + "/out"): os.remove(RUN + "/out")
+    os.symlink(H + "/out", RUN + "/out")                                   # where the jobs read and write models
     mark = H + "/.seeded"
-    if os.path.exists(mark): return
+    if os.path.exists(mark): return H
     for f in glob.glob(DATA + "/pilot/*.pt"): shutil.copy(f, H + "/out/")
     for f in glob.glob(APP + "/seed/queue/*.json"): shutil.copy(f, H + "/queue/")
     open(mark, "w").close()
+    return H
 
 
 def say(*a):
@@ -84,12 +99,12 @@ def report():
 
 
 def main():
-    if not os.path.exists(H + "/.seeded") and check():
-        sys.exit(f"missing or empty in {DATA}: " + " ".join(check()))
+    lack = check()
+    if lack: sys.exit(f"missing or empty in {DATA}: " + " ".join(lack))
     prepare()
     env = gpu_env()
     fails = {}; waiting = None
-    say("runner started")
+    say("runner started, results in", os.path.basename(H))
     while True:
         jobs = sorted(glob.glob(H + "/queue/*.json"))
         why = "no jobs" if not jobs else None if gpu_ready() else "no GPU visible (start the container with --gpus all)"
