@@ -16,7 +16,7 @@ Needs: an NVIDIA GPU with a recent driver, Docker with GPU support, and Python 3
     docker compose build
     docker compose run --rm chatctm python /app/runner.py --check
 
-The check trains nothing. It reports missing or empty files and whether the GPU is visible. Run the first command again after
+The check trains nothing. It reports missing or empty files, whether the GPU is visible, and whether the GPU kernels compile. Run the first command again after
 changing code or jobs.
 
 Start training (the three jobs run one after another, each with a 150 minute training budget, on the GPU):

@@ -3,7 +3,7 @@
 Everything that changes lives in the /ctm mount (queue, done, failed, logs, out), so it survives the container.
 Jobs run one after another in name order; a job stays in queue/ until it finishes, so after a restart it resumes from its autosave.
 A job is {"action": "stream", "args": [...]}: drop a new .json into /ctm/queue and it is picked up.
-python runner.py --check     only reports whether the files and the GPU are there: trains nothing, writes nothing"""
+python runner.py --check     only reports whether the files, the GPU and its kernels are ready: trains nothing, writes nothing"""
 import glob, json, os, shutil, subprocess, sys, sysconfig, time
 
 APP = os.environ.get("CTM_APP", "/app"); H = os.environ.get("CTM", "/ctm"); DATA = os.environ.get("CTM_DATA", "/data"); RUN = APP + "/run"
@@ -55,22 +55,39 @@ def gpu_ready():
     return shutil.which("nvidia-smi") is not None and subprocess.run(["nvidia-smi"], capture_output=True).returncode == 0
 
 
+def gpu_env(site=sysconfig.get_paths()["purelib"]):
+    """the environment of a training process: ca_persistent.py looks for the GPU kernel compiler along PATH"""
+    env = dict(os.environ, PYTHONUNBUFFERED="1")
+    libs = sorted(glob.glob(site + "/nvidia/*/lib/libnvrtc.so*"))           # cuda_nvrtc/lib (CUDA 12) or cu13/lib (CUDA 13)
+    if libs:
+        d = os.path.dirname(libs[-1])
+        env["PATH"] = d + ":" + env.get("PATH", "/usr/bin:/bin"); env["LD_LIBRARY_PATH"] = d
+    return env
+
+
+def kernel_error():
+    """compiles and loads the first job's GPU kernels; returns the error, or None"""
+    with open(sorted(glob.glob(APP + "/seed/queue/*.json"))[0]) as f: a = json.load(f)["args"]
+    c, g, ver, flags = (a[a.index(k) + 1] for k in ("--ca_c", "--ca_g", "--fast_impl", "--pmath"))
+    code = f"import pipes_fast4; pipes_fast4.load4({int(c)}, {int(g)}, {flags!r}, ver={int(ver)})"
+    r = subprocess.run([sys.executable, "-c", code], cwd=RUN, env=gpu_env(), capture_output=True, text=True)
+    return r.stderr.strip()[-1500:] or f"exit {r.returncode}" if r.returncode else None
+
+
 def report():
     lack, gpu = check(), gpu_ready()
     print("files:", "MISSING or empty: " + " ".join(lack) if lack else "all present")
     print("GPU:", "visible" if gpu else "NOT visible")
-    return 1 if lack or not gpu else 0
+    err = kernel_error() if gpu else "not tried without a GPU"
+    print("GPU kernels:", "FAILED: " + err if err else "compile and load")
+    return 1 if lack or err else 0
 
 
 def main():
     if not os.path.exists(H + "/.seeded") and check():
         sys.exit(f"missing or empty in {DATA}: " + " ".join(check()))
     prepare()
-    env = dict(os.environ, PYTHONUNBUFFERED="1")
-    site = sysconfig.get_paths()["purelib"]
-    libs = glob.glob(site + "/nvidia/cuda_nvrtc/lib")                       # the GPU kernel compiler (ca_persistent.py looks along PATH)
-    if libs:
-        env["PATH"] = libs[0] + ":" + env.get("PATH", "/usr/bin:/bin"); env["LD_LIBRARY_PATH"] = libs[0]
+    env = gpu_env()
     fails = {}; waiting = None
     say("runner started")
     while True:

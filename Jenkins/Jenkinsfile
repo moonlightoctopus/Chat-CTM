@@ -115,11 +115,25 @@ assert torch.version.cuda, "this torch build has no CUDA support"
                     sh '''
                         set -eu
                         if [ -n "$(docker ps -q --filter 'name=^/chatctm$')" ]; then
-                            echo "chatctm is already running: left alone"
-                            exit 1
+                            case "$(docker logs --tail 1 chatctm)" in
+                                *waiting:*) echo "chatctm is idle: replacing it" ;;
+                                *) echo "chatctm is working on a job: left alone"; exit 1 ;;
+                            esac
                         fi
+                        if [ -n "$(docker ps -aq --filter 'name=^/chatctm$')" ]; then docker rm -f chatctm; fi
+                        docker compose run --rm -T chatctm sh -c '
+                            for f in /ctm/failed/*.json; do [ ! -e "$f" ] || mv -v "$f" /ctm/queue/; done'
                         docker compose up -d --no-build chatctm
-                        sleep 60
+
+                        # broken runs have failed within a minute: watch for three
+                        end=$(($(date +%s) + 180))
+                        while [ "$(date +%s)" -lt "$end" ]; do
+                            if docker logs chatctm 2>&1 | grep -E 'finished .* rc -?[1-9]|missing or empty'; then
+                                docker exec chatctm sh -c 'tail -n 30 "$(ls -t /ctm/logs/*.log | head -n 1)"' || true
+                                echo "Training failed"; exit 1
+                            fi
+                            sleep 5
+                        done
                         docker logs --tail 20 chatctm
                         [ "$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' chatctm)" = "running 0" ] ||
                             { echo "chatctm did not stay up"; exit 1; }

@@ -20,6 +20,12 @@ def job(name, init, out):
     put(f"{APP}/seed/queue/{name}.json", json.dumps({"action": "stream", "args": args}))
 
 
+for layout in ("cuda_nvrtc/lib/libnvrtc.so.12", "cu13/lib/libnvrtc.so.13"):      # torch for CUDA 12, for CUDA 13
+    site = tempfile.mkdtemp(); put(f"{site}/nvidia/{layout}"); put(site + "/nvidia/cudnn/lib/libcudnn.so.9")
+    env = runner.gpu_env(site); d = os.path.dirname(f"{site}/nvidia/{layout}")
+    assert env["PATH"].split(":")[0] == d and env["LD_LIBRARY_PATH"] == d, env["PATH"]
+print("ok: the GPU kernel compiler is found in both package layouts")
+
 put(APP + "/run/map.json")
 job("j1", "out/m1.pt", "out/m2.pt")
 job("j2", "out/m2.pt", "out/m3.pt")                       # starts from the model j1 makes

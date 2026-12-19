@@ -3,10 +3,10 @@
 Job: http://jenkins.home.arpa:8081/job/llm-training-grounds/job/chatctm-train/
 
 `Jenkinsfile` builds `docker/Dockerfile` from GitHub `main` on the Jenkins host (dgx-spark, arm64). It then
-checks that the container sees the data files and the GPU, which trains nothing.
+checks the data files, the GPU and the GPU kernels, which trains nothing.
 
-Tick `START_TRAINING` to also start the queued training jobs in the `chatctm` container. The build fails if that container is
-already running, and leaves it alone. Results, logs and stopping: see `docker/README.md`.
+Tick `START_TRAINING` to also start the queued training jobs in the `chatctm` container. Jobs in `failed/` are queued again.
+If that container is working on a job, the build fails and leaves it alone. The build also fails if training fails within three minutes. Results, logs and stopping: see `docker/README.md`.
 
 ## Result
 - `chatctm-train:<commit>` and `chatctm-train:latest`, in Docker on dgx-spark.
