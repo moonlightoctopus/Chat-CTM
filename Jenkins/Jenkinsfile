@@ -51,12 +51,15 @@ pipeline {
             }
         }
 
-        // --load: the Jenkins builder otherwise keeps the image in its build cache, out of reach of docker run
+        // The Jenkins builder keeps the image in its own cache, out of reach of docker run. --load would fix that,
+        // but it asks for /info, which the Docker socket proxy forbids. So export to a file and load that.
         stage('Build image') {
             steps {
                 sh '''
                     set -eu
-                    docker build --load --progress=plain -t "$(cat image.txt)" src/docker
+                    trap 'rm -f image.tar' EXIT
+                    docker build --progress=plain --output type=docker,dest=image.tar -t "$(cat image.txt)" src/docker
+                    docker load -i image.tar
                 '''
             }
         }
