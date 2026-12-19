@@ -8,3 +8,4 @@ relay_archive/
 docker/app/
 __pycache__/
 spell_words.json
+.env
