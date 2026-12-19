@@ -51,11 +51,12 @@ pipeline {
             }
         }
 
+        // --load: the Jenkins builder otherwise keeps the image in its build cache, out of reach of docker run
         stage('Build image') {
             steps {
                 sh '''
                     set -eu
-                    docker build --progress=plain -t "$(cat image.txt)" src/docker
+                    docker build --load --progress=plain -t "$(cat image.txt)" src/docker
                 '''
             }
         }

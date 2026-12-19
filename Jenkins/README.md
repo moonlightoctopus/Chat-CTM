@@ -14,6 +14,4 @@ The image holds code and jobs only. The large data and models stay on dgx-spark 
 `docker/README.md`.
 
 ## Changing the pipeline
-The job holds its own copy of `Jenkinsfile`, so editing this file does not change the job. Paste the new version into the job's
-Configure page. Once this folder is on GitHub `main`, switch the job to "Pipeline script from SCM" with the script path
-`Jenkins/Jenkinsfile`.
+The job reads `Jenkins/Jenkinsfile` from GitHub `main`: push a change there and the next build uses it.
