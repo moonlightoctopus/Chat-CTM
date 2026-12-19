@@ -1,0 +1,111 @@
+// Builds docker/Dockerfile into the chatctm-train image on the Jenkins host (dgx-spark, arm64).
+// Build only: it never starts training, which would compete with the model servers for GPU memory.
+pipeline {
+    agent any
+
+    parameters {
+        booleanParam(
+            name: 'ALLOW_INCOMPLETE',
+            defaultValue: false,
+            description: 'Build even if training data or starting models are missing. Tests the image build only; the image cannot train.'
+        )
+    }
+
+    options {
+        skipDefaultCheckout()
+        disableConcurrentBuilds()
+        timeout(time: 90, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+        timestamps()
+    }
+
+    stages {
+        stage('Check Docker') {
+            steps {
+                sh '''
+                    set -eu
+                    arch=$(docker version --format '{{.Server.Arch}}')
+                    echo "Docker server architecture: $arch"
+                    [ "$arch" = arm64 ] || { echo "Expected an arm64 Docker server"; exit 1; }
+                '''
+            }
+        }
+
+        stage('Checkout') {
+            steps {
+                dir('src') {
+                    git url: 'https://github.com/moonlightoctopus/Chat-CTM.git', branch: 'main'
+                }
+            }
+        }
+
+        // docker/app is git-ignored, so make_context.py has to rebuild it. It runs in a container because
+        // the Jenkins image may have no Python. Files go through tar, not a bind mount: the Docker server
+        // cannot see the Jenkins workspace path.
+        stage('Prepare context') {
+            steps {
+                sh '''
+                    set -eu
+                    rm -rf src/docker/app context.tar repo.tar
+                    git -C src archive --format=tar -o ../repo.tar HEAD
+                    docker run -i --rm python:3.12-slim sh -c '
+                        mkdir /work && cd /work && tar -xf - || exit 1
+                        rc=0; python docker/make_context.py >&2 || rc=$?
+                        echo "$rc" > docker/app/.context_rc && tar -cf - docker/app
+                    ' < repo.tar > context.tar
+                    tar -xf context.tar -C src
+                    rc=$(cat src/docker/app/.context_rc)
+                    rm -f src/docker/app/.context_rc context.tar repo.tar
+
+                    tag=$(git -C src rev-parse --short=12 HEAD)
+                    if [ "$rc" -ne 0 ]; then
+                        # unset on a new job's first run: Jenkins has not read the parameters yet
+                        if [ "${ALLOW_INCOMPLETE:-false}" != true ]; then
+                            echo "The build context is incomplete: see MISSING above."
+                            echo "Set ALLOW_INCOMPLETE to test the image build without these files."
+                            exit 1
+                        fi
+                        tag="$tag-incomplete"
+                    fi
+                    echo "chatctm-train:$tag" > image.txt
+                '''
+            }
+        }
+
+        stage('Build image') {
+            steps {
+                sh '''
+                    set -eu
+                    docker build --progress=plain -t "$(cat image.txt)" src/docker
+                '''
+            }
+        }
+
+        stage('Smoke test') {
+            steps {
+                sh '''
+                    set -eu
+                    docker run --rm "$(cat image.txt)" python -c '
+import platform, torch
+print("torch", torch.__version__, "cuda", torch.version.cuda, platform.machine())
+assert torch.version.cuda, "this torch build has no CUDA support"
+'
+                '''
+            }
+        }
+
+        stage('Tag latest') {
+            steps {
+                sh '''
+                    set -eu
+                    image=$(cat image.txt)
+                    case "$image" in
+                        *-incomplete) echo "Incomplete image: chatctm-train:latest left unchanged" ;;
+                        *) docker tag "$image" chatctm-train:latest ;;
+                    esac
+                    docker image ls chatctm-train
+                '''
+            }
+        }
+    }
+}
