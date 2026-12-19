@@ -1,0 +1,44 @@
+# ChatCTM training runner.
+#   Prepare context once:  python docker/make_context.py      (from the ChatCTM folder)
+#   Start:                 docker compose up -d --build
+#   Logs:                  docker compose logs -f
+#   Stop / resume:         docker compose stop / start
+# Older graphics driver: TORCH_INDEX=https://download.pytorch.org/whl/cu126 docker compose ... up -d --build
+# No GPU (CPU smoke test): docker compose --profile cpu up -d --build chatctm-cpu
+name: chatctm
+
+services:
+  chatctm:
+    image: chatctm-train
+    container_name: chatctm
+    build:
+      context: docker
+      args:
+        TORCH_VERSION: ${TORCH_VERSION:-2.14.1}
+        TORCH_INDEX: ${TORCH_INDEX:-https://pypi.org/simple}
+    restart: unless-stopped
+    stop_grace_period: 60s     # a stopped job resumes from its autosave
+    volumes:
+      - ctm:/ctm
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # Same image without the GPU reservation, for hosts with no NVIDIA runtime.
+  chatctm-cpu:
+    profiles: [cpu]
+    image: chatctm-train
+    container_name: chatctm-cpu
+    build:
+      context: docker
+    volumes:
+      - ctm-cpu:/ctm
+
+volumes:
+  ctm:
+    name: chatctm            # same volume name the README's docker run uses
+  ctm-cpu:
