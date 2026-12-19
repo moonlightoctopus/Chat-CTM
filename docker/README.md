@@ -7,7 +7,7 @@ and `docker-compose.yaml` mounts them.
 | In the container | On dgx-spark | Change with | Holds |
 |---|---|---|---|
 | `/data` (read-only) | `/srv/timemachine-local/llm-training-grounds/chatctm-train` | `CTM_DATA` | `data_*.pt`, `pilot/*.pt` |
-| `/ctm` | `/srv/timemachine-local/output` | `CTM_OUT` | `queue`, `done`, `failed`, `logs`, `out` (trained models) |
+| `/ctm` | `/srv/timemachine-local/llm-training-grounds/output` | `CTM_OUT` | `queue`, `done`, `failed`, `logs`, `out` (trained models) |
 
 ## Run it
 Needs: an NVIDIA GPU with a recent driver, Docker with GPU support, and Python 3 on the host. From the ChatCTM folder:
@@ -24,9 +24,9 @@ Start training (the three jobs run one after another, each with a 150 minute tra
     docker compose up -d
 
 Watch the runner:        docker compose logs -f
-Watch a job:             tail -n 3 /srv/timemachine-local/output/logs/z13a_general.log
-Trained models:          /srv/timemachine-local/output/out/
-Add a job:               copy a job .json into /srv/timemachine-local/output/queue/
+Watch a job:             tail -n 3 /srv/timemachine-local/llm-training-grounds/output/logs/z13a_general.log
+Trained models:          /srv/timemachine-local/llm-training-grounds/output/out/
+Add a job:               copy a job .json into /srv/timemachine-local/llm-training-grounds/output/queue/
 Stop / resume:           docker compose stop   /   docker compose start      (a stopped job resumes from its autosave)
 
 The starting models and jobs are copied into `/ctm` on the first start only. Delete `.seeded` there to copy them again: this

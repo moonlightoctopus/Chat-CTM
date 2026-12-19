@@ -28,7 +28,7 @@ services:
         bind:
           create_host_path: false   # a wrong path must fail, not start on an empty folder
       - type: bind             # queue, logs and trained models
-        source: ${CTM_OUT:-/srv/timemachine-local/output}
+        source: ${CTM_OUT:-/srv/timemachine-local/llm-training-grounds/output}
         target: /ctm
     deploy:
       resources:
