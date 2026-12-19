@@ -1,7 +1,15 @@
 // Builds docker/Dockerfile into the chatctm-train image on the Jenkins host (dgx-spark, arm64).
-// Build only: it never starts training, which would compete with the model servers for GPU memory.
+// It starts training only when START_TRAINING is ticked: training shares memory with the model servers.
 pipeline {
     agent any
+
+    parameters {
+        booleanParam(
+            name: 'START_TRAINING',
+            defaultValue: false,
+            description: 'After the build and the check, start the queued training jobs on the GPU (hours of work).'
+        )
+    }
 
     options {
         skipDefaultCheckout()
@@ -84,6 +92,39 @@ assert torch.version.cuda, "this torch build has no CUDA support"
                     docker tag "$(cat image.txt)" chatctm-train:latest
                     docker image ls chatctm-train
                 '''
+            }
+        }
+
+        // Mounts the real data folder and the GPU. Trains nothing.
+        stage('Check data and GPU') {
+            steps {
+                dir('src') {
+                    sh '''
+                        set -eu
+                        grep -E 'MemTotal|MemAvailable|SwapFree' /proc/meminfo
+                        docker compose run --rm -T chatctm python /app/runner.py --check
+                    '''
+                }
+            }
+        }
+
+        stage('Start training') {
+            when { expression { params.START_TRAINING } }
+            steps {
+                dir('src') {
+                    sh '''
+                        set -eu
+                        if [ -n "$(docker ps -q --filter 'name=^/chatctm$')" ]; then
+                            echo "chatctm is already running: left alone"
+                            exit 1
+                        fi
+                        docker compose up -d --no-build chatctm
+                        sleep 60
+                        docker logs --tail 20 chatctm
+                        [ "$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' chatctm)" = "running 0" ] ||
+                            { echo "chatctm did not stay up"; exit 1; }
+                    '''
+                }
             }
         }
     }
