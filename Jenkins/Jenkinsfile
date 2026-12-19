@@ -3,14 +3,6 @@
 pipeline {
     agent any
 
-    parameters {
-        booleanParam(
-            name: 'ALLOW_INCOMPLETE',
-            defaultValue: false,
-            description: 'Build even if training data or starting models are missing. Tests the image build only; the image cannot train.'
-        )
-    }
-
     options {
         skipDefaultCheckout()
         disableConcurrentBuilds()
@@ -39,7 +31,7 @@ pipeline {
             }
         }
 
-        // docker/app is git-ignored, so make_context.py has to rebuild it. It runs in a container because
+        // docker/app (code and jobs, no large data) is git-ignored, so make_context.py has to rebuild it. It runs in a container because
         // the Jenkins image may have no Python. Files go through tar, not a bind mount: the Docker server
         // cannot see the Jenkins workspace path.
         stage('Prepare context') {
@@ -49,25 +41,12 @@ pipeline {
                     rm -rf src/docker/app context.tar repo.tar
                     git -C src archive --format=tar -o ../repo.tar HEAD
                     docker run -i --rm python:3.12-slim sh -c '
-                        mkdir /work && cd /work && tar -xf - || exit 1
-                        rc=0; python docker/make_context.py >&2 || rc=$?
-                        echo "$rc" > docker/app/.context_rc && tar -cf - docker/app
+                        mkdir /work && cd /work && tar -xf - &&
+                        python docker/make_context.py >&2 && tar -cf - docker/app
                     ' < repo.tar > context.tar
                     tar -xf context.tar -C src
-                    rc=$(cat src/docker/app/.context_rc)
-                    rm -f src/docker/app/.context_rc context.tar repo.tar
-
-                    tag=$(git -C src rev-parse --short=12 HEAD)
-                    if [ "$rc" -ne 0 ]; then
-                        # unset on a new job's first run: Jenkins has not read the parameters yet
-                        if [ "${ALLOW_INCOMPLETE:-false}" != true ]; then
-                            echo "The build context is incomplete: see MISSING above."
-                            echo "Set ALLOW_INCOMPLETE to test the image build without these files."
-                            exit 1
-                        fi
-                        tag="$tag-incomplete"
-                    fi
-                    echo "chatctm-train:$tag" > image.txt
+                    rm -f context.tar repo.tar
+                    echo "chatctm-train:$(git -C src rev-parse --short=12 HEAD)" > image.txt
                 '''
             }
         }
@@ -98,11 +77,7 @@ assert torch.version.cuda, "this torch build has no CUDA support"
             steps {
                 sh '''
                     set -eu
-                    image=$(cat image.txt)
-                    case "$image" in
-                        *-incomplete) echo "Incomplete image: chatctm-train:latest left unchanged" ;;
-                        *) docker tag "$image" chatctm-train:latest ;;
-                    esac
+                    docker tag "$(cat image.txt)" chatctm-train:latest
                     docker image ls chatctm-train
                 '''
             }

@@ -1,10 +1,12 @@
 # ChatCTM training runner.
 #   Prepare context once:  python docker/make_context.py      (from the ChatCTM folder)
-#   Start:                 docker compose up -d --build
+#   Check files and GPU:   docker compose build && docker compose run --rm chatctm python /app/runner.py --check
+#   Start training:        docker compose up -d --build
 #   Logs:                  docker compose logs -f
 #   Stop / resume:         docker compose stop / start
 # Older graphics driver: TORCH_INDEX=https://download.pytorch.org/whl/cu126 docker compose ... up -d --build
 # No GPU (CPU smoke test): docker compose --profile cpu up -d --build chatctm-cpu
+# Data and results are folders on dgx-spark; elsewhere set CTM_DATA and CTM_OUT.
 name: chatctm
 
 services:
@@ -19,7 +21,15 @@ services:
     restart: unless-stopped
     stop_grace_period: 60s     # a stopped job resumes from its autosave
     volumes:
-      - ctm:/ctm
+      - type: bind             # practice data and starting models, read-only
+        source: ${CTM_DATA:-/srv/timemachine-local/llm-training-grounds/chatctm-train}
+        target: /data
+        read_only: true
+        bind:
+          create_host_path: false   # a wrong path must fail, not start on an empty folder
+      - type: bind             # queue, logs and trained models
+        source: ${CTM_OUT:-/srv/timemachine-local/output}
+        target: /ctm
     deploy:
       resources:
         reservations:
@@ -36,9 +46,13 @@ services:
     build:
       context: docker
     volumes:
+      - type: bind             # practice data and starting models, read-only
+        source: ${CTM_DATA:-/srv/timemachine-local/llm-training-grounds/chatctm-train}
+        target: /data
+        read_only: true
+        bind:
+          create_host_path: false   # a wrong path must fail, not start on an empty folder
       - ctm-cpu:/ctm
 
 volumes:
-  ctm:
-    name: chatctm            # same volume name the README's docker run uses
   ctm-cpu:

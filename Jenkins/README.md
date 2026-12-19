@@ -10,11 +10,8 @@ It does not start training.
 - The smoke test fails the build if the installed torch has no CUDA support. It does not test the GPU itself.
 
 ## Training data
-`docker/app` is not in git. The job rebuilds it with `docker/make_context.py`, which needs the `data_*.pt` files and the
-`pilot/*.pt` models. Those are not in git either, so the default build stops at "Prepare context" and lists what is missing.
-
-Set `ALLOW_INCOMPLETE` to test the image build without them. That image is tagged `chatctm-train:<commit>-incomplete`, cannot
-train, and does not change `latest`.
+The image holds code and jobs only. The large data and models stay on dgx-spark and are mounted when the container starts: see
+`docker/README.md`.
 
 ## Changing the pipeline
 The job holds its own copy of `Jenkinsfile`, so editing this file does not change the job. Paste the new version into the job's

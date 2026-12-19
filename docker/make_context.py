@@ -1,9 +1,9 @@
-"""Collects everything the GPU laptop needed into docker/app (code, practice and test data, models, queued jobs), so `docker build docker` is self-contained.
+"""Collects the code, small data files and queued jobs into docker/app for `docker build docker`.
+The large .pt data and models are not copied: the container reads them from its /data mount (see docker/README.md).
 python docker/make_context.py          (run from the ChatCTM folder; run again after changing data or code)"""
 import glob, json, os, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); APP = os.path.join(HERE, "app")
-MODELS = "nUm1 nUn1 nUs1 nUv1 nUc3 nUd3".split()          # the current line: chat model nUc3, general-training start nUv1, controls
 
 
 def jobs():
@@ -35,21 +35,17 @@ def main():
             if k in a: need.update(a[a.index(k) + 1].split(","))
     missing = []
     shutil.rmtree(APP, ignore_errors=True)
-    for d in ("run/out", "run/evalout", "queue"): os.makedirs(os.path.join(APP, d))
+    for d in ("run/evalout", "queue"): os.makedirs(os.path.join(APP, d))
     for f in glob.glob(os.path.join(ROOT, "*.py")) + glob.glob(os.path.join(ROOT, "*.json")) + glob.glob(os.path.join(ROOT, "evalout", "*.py")) + glob.glob(os.path.join(ROOT, "evalout", "*.json")):
         shutil.copy(f, os.path.join(APP, "run", os.path.relpath(f, ROOT)))
-    for n in sorted(need) + ["data_p16uc.pt", "data_p16v.pt", "data_recall_testbig.pt", "data_dict_en.txt"]:
+    for n in sorted(n for n in need if not n.endswith(".pt")) + ["data_dict_en.txt"]:
         src = next((p for p in (os.path.join(ROOT, n), os.path.join(ROOT, "evalout", n)) if os.path.isfile(p)), None)
         if src is None: missing.append(n); continue
         shutil.copy(src, os.path.join(APP, "run", os.path.basename(n)))
-    for m in MODELS:
-        src = os.path.join(ROOT, "pilot", m + ".pt")
-        if os.path.isfile(src): shutil.copy(src, os.path.join(APP, "run", "out", m + ".pt"))
-        else: missing.append("pilot/" + m + ".pt")
     for name, j in J.items():
         json.dump(j, open(os.path.join(APP, "queue", name + ".json"), "w"))
     size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(APP) for f in fs)
-    print(f"docker/app: {size / 1e9:.2f} GB | jobs: {', '.join(J)}")
+    print(f"docker/app: {size / 1e6:.0f} MB | jobs: {', '.join(J)}")
     if missing: sys.exit("MISSING: " + " ".join(missing))
 
 

@@ -1,18 +1,46 @@
 #!/usr/bin/env python3
-"""The laptop's job runner, inside the container.  Everything that changes lives in the /ctm volume (queue, done, failed, logs, out), so it survives the container.
+"""The laptop's job runner, inside the container.  Practice data and starting models are read from the /data mount (data_*.pt, pilot/*.pt).
+Everything that changes lives in the /ctm mount (queue, done, failed, logs, out), so it survives the container.
 Jobs run one after another in name order; a job stays in queue/ until it finishes, so after a restart it resumes from its autosave.
-A job is {"action": "stream", "args": [...]}: drop a new .json into /ctm/queue and it is picked up."""
+A job is {"action": "stream", "args": [...]}: drop a new .json into /ctm/queue and it is picked up.
+python runner.py --check     only reports whether the files and the GPU are there: trains nothing, writes nothing"""
 import glob, json, os, shutil, subprocess, sys, sysconfig, time
 
-APP = "/app"; H = os.environ.get("CTM", "/ctm"); RUN = APP + "/run"
-for d in ("queue", "done", "failed", "logs", "out"): os.makedirs(f"{H}/{d}", exist_ok=True)
+APP = os.environ.get("CTM_APP", "/app"); H = os.environ.get("CTM", "/ctm"); DATA = os.environ.get("CTM_DATA", "/data"); RUN = APP + "/run"
+FILE_ARGS = ("--data", "--data2", "--test_data", "--recall", "--recall_test", "--math_test", "--cot", "--ops_map", "--recipe")
 
 
-def seed_volume():
-    """first start only: the starting models and the queued jobs go into the volume"""
+def has(path):
+    return os.path.isfile(path) and os.path.getsize(path) > 0           # an interrupted copy leaves empty files
+
+
+def missing_files(args):
+    """the files a job reads that are neither in the image nor in the data folder"""
+    names = {n for k in FILE_ARGS if k in args for n in args[args.index(k) + 1].split(",")}
+    return sorted(n for n in names if not has(f"{RUN}/{n}") and not has(f"{DATA}/{n}"))
+
+
+def check():
+    """what the jobs in the image still lack; a job may start from a model that an earlier job makes"""
+    lack, made = set(), set()
+    for f in sorted(glob.glob(APP + "/seed/queue/*.json")):
+        with open(f) as fh: a = json.load(fh)["args"]
+        init = a[a.index("--init") + 1]
+        lack.update(missing_files(a))
+        if init not in made and not has(f"{DATA}/pilot/{os.path.basename(init)}"): lack.add("pilot/" + os.path.basename(init))
+        made.add(a[a.index("--out") + 1])
+    return sorted(lack)
+
+
+def prepare():
+    """links the data into the run folder; on the first start only, the starting models and the queued jobs go into /ctm"""
+    for d in ("queue", "done", "failed", "logs", "out"): os.makedirs(f"{H}/{d}", exist_ok=True)
+    for f in glob.glob(DATA + "/*.pt"):
+        link = f"{RUN}/{os.path.basename(f)}"
+        if not os.path.lexists(link): os.symlink(f, link)
     mark = H + "/.seeded"
     if os.path.exists(mark): return
-    for f in glob.glob(APP + "/seed/out/*.pt"): shutil.copy(f, H + "/out/")
+    for f in glob.glob(DATA + "/pilot/*.pt"): shutil.copy(f, H + "/out/")
     for f in glob.glob(APP + "/seed/queue/*.json"): shutil.copy(f, H + "/queue/")
     open(mark, "w").close()
 
@@ -27,26 +55,41 @@ def gpu_ready():
     return shutil.which("nvidia-smi") is not None and subprocess.run(["nvidia-smi"], capture_output=True).returncode == 0
 
 
-seed_volume()
-env = dict(os.environ, PYTHONUNBUFFERED="1")
-site = sysconfig.get_paths()["purelib"]
-libs = glob.glob(site + "/nvidia/cuda_nvrtc/lib")                       # the GPU kernel compiler (ca_persistent.py looks along PATH)
-if libs:
-    env["PATH"] = libs[0] + ":" + env.get("PATH", "/usr/bin:/bin"); env["LD_LIBRARY_PATH"] = libs[0]
-fails = {}; waiting = None
-say("runner started")
-while True:
-    jobs = sorted(glob.glob(H + "/queue/*.json"))
-    why = "no jobs" if not jobs else None if gpu_ready() else "no GPU visible (start the container with --gpus all)"
-    if why:
-        if waiting != why: say("waiting: " + why); waiting = why
-        time.sleep(30); continue
-    waiting = None; job = jobs[0]; name = os.path.basename(job)[:-5]
-    args = json.load(open(job))["args"]; t0 = time.time(); say("started", name)
-    with open(f"{H}/logs/{name}.log", "a") as log:
-        rc = subprocess.call([sys.executable, "stream.py"] + args, cwd=RUN, stdout=log, stderr=subprocess.STDOUT, env=env)
-    say("finished", name, "rc", rc, f"after {(time.time() - t0) / 60:.0f} min")
-    if rc == 0: os.replace(job, f"{H}/done/{name}.json"); continue
-    fails[name] = fails.get(name, 0) + 1
-    if fails[name] >= 3: os.replace(job, f"{H}/failed/{name}.json"); say("gave up on", name)
-    else: time.sleep(30)
+def report():
+    lack, gpu = check(), gpu_ready()
+    print("files:", "MISSING or empty: " + " ".join(lack) if lack else "all present")
+    print("GPU:", "visible" if gpu else "NOT visible")
+    return 1 if lack or not gpu else 0
+
+
+def main():
+    if not os.path.exists(H + "/.seeded") and check():
+        sys.exit(f"missing or empty in {DATA}: " + " ".join(check()))
+    prepare()
+    env = dict(os.environ, PYTHONUNBUFFERED="1")
+    site = sysconfig.get_paths()["purelib"]
+    libs = glob.glob(site + "/nvidia/cuda_nvrtc/lib")                       # the GPU kernel compiler (ca_persistent.py looks along PATH)
+    if libs:
+        env["PATH"] = libs[0] + ":" + env.get("PATH", "/usr/bin:/bin"); env["LD_LIBRARY_PATH"] = libs[0]
+    fails = {}; waiting = None
+    say("runner started")
+    while True:
+        jobs = sorted(glob.glob(H + "/queue/*.json"))
+        why = "no jobs" if not jobs else None if gpu_ready() else "no GPU visible (start the container with --gpus all)"
+        if why:
+            if waiting != why: say("waiting: " + why); waiting = why
+            time.sleep(30); continue
+        waiting = None; job = jobs[0]; name = os.path.basename(job)[:-5]
+        with open(job) as fh: args = json.load(fh)["args"]
+        t0 = time.time(); say("started", name)
+        with open(f"{H}/logs/{name}.log", "a") as log:
+            rc = subprocess.call([sys.executable, "stream.py"] + args, cwd=RUN, stdout=log, stderr=subprocess.STDOUT, env=env)
+        say("finished", name, "rc", rc, f"after {(time.time() - t0) / 60:.0f} min")
+        if rc == 0: os.replace(job, f"{H}/done/{name}.json"); continue
+        fails[name] = fails.get(name, 0) + 1
+        if fails[name] >= 3: os.replace(job, f"{H}/failed/{name}.json"); say("gave up on", name)
+        else: time.sleep(30)
+
+
+if __name__ == "__main__":
+    sys.exit(report() if "--check" in sys.argv[1:] else main())

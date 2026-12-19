@@ -8,12 +8,12 @@ ARG TORCH_INDEX=https://pypi.org/simple
 ENV PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8 NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility OMP_WAIT_POLICY=PASSIVE
 RUN pip install --no-cache-dir --index-url ${TORCH_INDEX} torch==${TORCH_VERSION} && pip install --no-cache-dir numpy
 
-# code and data (large, changes rarely), then the starting models and jobs
+# code and jobs; the large data and models are mounted at /data, results go to /ctm
 COPY app/run /app/run
-RUN mkdir -p /app/seed && mv /app/run/out /app/seed/out && ln -s /ctm/out /app/run/out
+RUN ln -s /ctm/out /app/run/out
 COPY app/queue /app/seed/queue
 COPY runner.py /app/runner.py
 
 WORKDIR /app/run
-VOLUME ["/ctm"]
+VOLUME ["/data", "/ctm"]
 CMD ["python", "/app/runner.py"]

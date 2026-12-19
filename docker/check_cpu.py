@@ -1,4 +1,5 @@
 """Dry run of a queued job on the CPU (no GPU flags, tiny batch, under a minute of training): proves every file the job needs is in place.
+The run folder must also hold the data_*.pt files and out/<starting model>.pt, which make_context.py does not copy.
 python docker/check_cpu.py docker/app/run docker/app/queue/z13a_general.json"""
 import json, os, subprocess, sys, tempfile
 run, job = sys.argv[1], sys.argv[2]

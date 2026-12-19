@@ -1,23 +1,37 @@
 # ChatCTM training in Docker
 
-Everything the GPU laptop needed to train is in this folder: code, practice and test data (`app/run`, about 4 GB), the starting models
-(`app/run/out`) and the three jobs that were waiting (`app/queue`): the general-practice round (z13a), its control (z13b) and a second round (z13c).
-`python docker/make_context.py` (from the ChatCTM folder) rebuilds `app` after data or code changes.
+The image holds the code and the three jobs that were waiting: the general-practice round (z13a), its control (z13b) and a second
+round (z13c). The practice data and starting models (about 4 GB) are not in git or in the image. They stay on the training computer,
+and `docker-compose.yaml` mounts them.
 
-## On the work computer
-Needs: an NVIDIA GPU with a recent driver, and Docker with GPU support (Docker Desktop on Windows, or Docker + NVIDIA Container Toolkit on Linux).
-Copy this whole `docker` folder there (USB drive or network), open a terminal in the folder above it, then:
+| In the container | On dgx-spark | Change with | Holds |
+|---|---|---|---|
+| `/data` (read-only) | `/srv/timemachine-local/llm-training-grounds/chatctm-train` | `CTM_DATA` | `data_*.pt`, `pilot/*.pt` |
+| `/ctm` | `/srv/timemachine-local/output` | `CTM_OUT` | `queue`, `done`, `failed`, `logs`, `out` (trained models) |
 
-    docker build -t chatctm-train docker
-    docker run -d --gpus all --restart unless-stopped -v chatctm:/ctm --name chatctm chatctm-train
+## Run it
+Needs: an NVIDIA GPU with a recent driver, Docker with GPU support, and Python 3 on the host. From the ChatCTM folder:
 
-Check it sees the GPU:   docker exec chatctm nvidia-smi
-Watch the runner:        docker logs -f chatctm
-Watch a job:             docker exec chatctm tail -n 3 /ctm/logs/z13a_general.log
-Fetch a trained model:   docker cp chatctm:/ctm/out/nGa1.pt .
-Add a job:               docker cp job.json chatctm:/ctm/queue/
-Stop / resume:           docker stop chatctm   /   docker start chatctm      (a stopped job resumes from its autosave)
+    python3 docker/make_context.py
+    docker compose build
+    docker compose run --rm chatctm python /app/runner.py --check
+
+The check trains nothing. It reports missing or empty files and whether the GPU is visible. Run the first command again after
+changing code or jobs.
+
+Start training (the three jobs run one after another, each with a 150 minute training budget, on the GPU):
+
+    docker compose up -d
+
+Watch the runner:        docker compose logs -f
+Watch a job:             tail -n 3 /srv/timemachine-local/output/logs/z13a_general.log
+Trained models:          /srv/timemachine-local/output/out/
+Add a job:               copy a job .json into /srv/timemachine-local/output/queue/
+Stop / resume:           docker compose stop   /   docker compose start      (a stopped job resumes from its autosave)
+
+The starting models and jobs are copied into `/ctm` on the first start only. Delete `.seeded` there to copy them again: this
+replaces same-named models in `out/`.
 
 ## What has and has not been tested
-Tested: every file job z13a needs is present (a short CPU run from this folder loads them all and trains).
-Not tested: the image build, and the GPU kernels on this new GPU (they are compiled at start for whatever GPU is there).
+Tested: the runner's file handling (`python docker/test_runner.py`).
+Not tested: the full image build with torch, and the GPU kernels on this GPU (they are compiled at start for whatever GPU is there).
