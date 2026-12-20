@@ -1,7 +1,7 @@
 # ChatCTM training in Docker
 
-The image holds the code and the two jobs a new container starts with: the current chat model practising on its own letters
-(`--self_fb`, a01) and its control (a02). The practice data and starting models (about 4 GB) are not in git or in the image. They stay on the training computer,
+The image holds the code and the four jobs a new container starts with: a plain round against more general practice, after
+general practice, from two seeds (z18, z19). The practice data and starting models (about 4 GB) are not in git or in the image. They stay on the training computer,
 and `docker-compose.yaml` mounts them.
 
 | In the container | On dgx-spark | Change with | Holds |

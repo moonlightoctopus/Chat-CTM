@@ -42,11 +42,19 @@ def run_folder():
     with open(note) as f: return f"{ROOT}/{f.read().strip()}"
 
 
+def give_to_owner(h):
+    """the container runs as root: hand the run's folders to whoever owns the output folder, so jobs can be added over the share"""
+    if not hasattr(os, "chown"): return
+    o = os.stat(ROOT)
+    for d in (h, *(f"{h}/{n}" for n in ("queue", "done", "failed", "logs", "out"))): os.chown(d, o.st_uid, o.st_gid)
+
+
 def prepare():
     """sets up this run's folder and returns it; the starting models and the queued jobs are copied in only once"""
     global H
     H = run_folder()
     for d in ("queue", "done", "failed", "logs", "out"): os.makedirs(f"{H}/{d}", exist_ok=True)
+    give_to_owner(H)
     for f in glob.glob(DATA + "/*.pt"):
         link = f"{RUN}/{os.path.basename(f)}"
         if not os.path.lexists(link): os.symlink(f, link)

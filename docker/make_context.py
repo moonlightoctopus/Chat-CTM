@@ -7,20 +7,24 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE);
 
 
 def jobs():
-    """the pair a new container starts with: the current chat model, with and without hearing its own letters (--self_fb)"""
+    """after general practice, is a long plain round or more general practice better? From two seeds (nGa1, nGe1), one job each."""
     base = json.load(open(os.path.join(ROOT, "evalout", "rl_base_args.json")))["args"]
 
-    def make(out, self_fb):
+    def make(init, out, gen, seed):
         a = list(base)
         def setv(k, v):
             if k in a: a[a.index(k) + 1] = v
             else: a.extend([k, v])
-        setv("--init", "out/nUc3.pt"); setv("--out", out); setv("--seed", "5")
+        def get(k): return a[a.index(k) + 1]
+        setv("--init", init); setv("--out", out); setv("--seed", seed)
         setv("--recall_p", "0.30"); setv("--recall_multi", "0.8"); setv("--recall_first", "0.6")
-        if self_fb: setv("--self_fb", self_fb)
+        if gen: setv("--data2", get("--data2") + ",data_und_gen.pt,data_und_gen.pt"); setv("--recall", "data_recall_gen.pt")
         return dict(action="stream", args=a)
 
-    return {"a01_selffb": make("out/nSf1.pt", "0.5"), "a02_selffb_ctl": make("out/nSf0.pt", None)}
+    return {"z18a_plain_after_general": make("out/nGa1.pt", "out/nGp1.pt", False, "7"),
+            "z18b_general_after_general": make("out/nGa1.pt", "out/nGq1.pt", True, "7"),
+            "z19a_plain_after_general_s2": make("out/nGe1.pt", "out/nGr1.pt", False, "8"),
+            "z19b_general_after_general_s2": make("out/nGe1.pt", "out/nGs1.pt", True, "8")}
 
 
 def main():
