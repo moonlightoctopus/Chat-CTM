@@ -1,0 +1,5 @@
+# Developer tools only (make install).  torch and numpy are NOT here: install them by hand, see README.md.
+ruff==0.17.8
+pytest==9.2.0
+pytest-cov==7.1.0
+coverage==7.18.0

@@ -1,0 +1,20 @@
+# Tool configuration only: this repo is flat scripts, not a package.
+[tool.ruff]
+line-length = 250            # the code is written wide: 98.6% of its lines fit in 250 (100 would flag 24202 lines)
+target-version = "py312"     # docker/Dockerfile runs 3.12 and the code does not parse as 3.11
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PTH"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["."]
+patch = ["subprocess"]       # the script-style tests run as subprocesses; count their lines too
+omit = ["tests/*", "test_*.py", "docker/test_runner.py"]
+
+[tool.coverage.report]
+show_missing = true

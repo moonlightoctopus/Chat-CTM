@@ -9,3 +9,9 @@ docker/app/
 __pycache__/
 spell_words.json
 .env
+.venv/
+htmlcov/
+.coverage
+.coverage.*
+.pytest_cache/
+.ruff_cache/
