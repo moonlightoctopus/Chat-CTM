@@ -9,6 +9,11 @@ pipeline {
             defaultValue: false,
             description: 'After the build and the check, start the queued training jobs on the GPU (hours of work).'
         )
+        booleanParam(
+            name: 'REPLACE_BUSY',
+            defaultValue: false,
+            description: 'With START_TRAINING: replace chatctm even while it is working on a job (that job is lost).'
+        )
     }
 
     options {
@@ -117,7 +122,8 @@ assert torch.version.cuda, "this torch build has no CUDA support"
                         if [ -n "$(docker ps -q --filter 'name=^/chatctm$')" ]; then
                             case "$(docker logs --tail 1 chatctm)" in
                                 *waiting:*) echo "chatctm is idle: replacing it" ;;
-                                *) echo "chatctm is working on a job: left alone"; exit 1 ;;
+                                *) if [ "${REPLACE_BUSY:-false}" = true ]; then echo "chatctm is working: replacing it as asked"
+                                   else echo "chatctm is working on a job: left alone"; exit 1; fi ;;
                             esac
                         fi
                         if [ -n "$(docker ps -aq --filter 'name=^/chatctm$')" ]; then docker rm -f chatctm; fi
