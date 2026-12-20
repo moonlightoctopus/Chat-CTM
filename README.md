@@ -18,6 +18,38 @@ There is no speech-to-text anywhere.
 - `make_kaggle.py` builds a self-contained Kaggle script kernel; push with `python -m kaggle kernels push -p <dir>`
 - `test_brain.py` mechanics tests for geometry drift / sleep / rewiring; `run_poc.py`, `soup.py` the first tone-order proof of concept
 
+## Developer commands (make)
+
+One-time setup (Python 3.12 or newer; `make install` refuses an older one before it creates anything):
+
+```
+make install                                   # creates .venv, installs ruff, pytest, pytest-cov (pinned in requirements-dev.txt)
+.venv/bin/python -m pip install torch==2.14.1 numpy      # Windows: .venv\Scripts\python.exe -m pip install ...  (CPU is enough for the tests)
+```
+
+| Command | What it does |
+|---|---|
+| `make` / `make help` | lists every target |
+| `make test` | pytest: `tests/`, plus the script-style `test_*.py` files run as subprocesses (`test_learning.py` and `test_consolidation.py` are left out: they need trained model files) |
+| `make coverage` | the same with line coverage: terminal report with missing lines, HTML in `htmlcov/` |
+| `make lint` | `ruff check`, read-only |
+| `make ruff` | `ruff check` plus `ruff format --check`, read-only (the pre-commit gate) |
+| `make format` | `ruff format`, **writes**. It would rewrite most of the existing scripts: run it only when you mean to reformat |
+| `make clean` | removes coverage output and tool caches |
+| `make check-dev`, `make check-torch` | say whether the tools or torch can be imported |
+
+The Makefile uses `.venv` when it exists, else `python3` (`python` on Windows). Override with `make test PYTHON=path/to/python`.
+
+**Windows** has no make by default. Install GNU make (`winget install ezwinports.make`, or `choco install make`, or `scoop install make`), then use cmd.exe or PowerShell: no Git Bash needed. Without make, run the commands yourself (`python devtool.py help` lists them):
+
+```
+python devtool.py install                       python devtool.py clean
+.venv\Scripts\python.exe -m pytest              .venv\Scripts\python.exe -m pytest --cov --cov-report=term-missing --cov-report=html
+.venv\Scripts\python.exe -m ruff check .        .venv\Scripts\python.exe -m ruff format --check .
+```
+
+Settings are in `pyproject.toml` (ruff `E, F, I, UP, B, SIM, PTH`, line length 250, Python 3.12). Not run on Windows yet.
+
 ## What I learned (toy chat set, CPU + Kaggle T4)
 - Raw, tokenless audio in works: the net learns tone order, and speech -> short text replies.
 - From scratch it sits on a plateau (guessing letters). A curriculum (few short prompts first, add more when the loss is low) fixes it.
