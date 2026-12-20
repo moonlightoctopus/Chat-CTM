@@ -27,11 +27,19 @@ make install                                   # creates .venv, installs ruff, p
 .venv/bin/python -m pip install torch==2.14.1 numpy      # Windows: .venv\Scripts\python.exe -m pip install ...  (CPU is enough for the tests)
 ```
 
+**Intel Mac (macOS x86_64): torch 2.14.1 has no wheel for it.** The newest is 2.2.2, which needs Python 3.12 or older and `numpy<2`. Two routes, both tested:
+
+1. *Torch 2.2.2 in the venv* (quick): `.venv/bin/python -m pip install torch==2.2.2 "numpy<2"`. Result: `make test` 146 passed, 39 skipped, 0 failed. The 39 skipped are the `stream.py train` tests, because the training code needs `torch.amp.GradScaler` (torch 2.3 or newer). `make coverage` then reports 15% (stream.py 49%) and stops at the 25% floor: use `make coverage COV_MIN=0` there.
+2. *CPU container with the production torch* (full result: all tests, stream.py 90%, docker/runner.py 100%, whole repo 25%; about 6 minutes on 4 CPUs): from the repo folder
+```
+docker run --rm --cpus 4 -m 4g -v "$PWD":/src:ro python:3.12-slim sh -c 'cp -r /src /w && cd /w && pip install -q -r requirements-dev.txt numpy torch==2.14.1 --extra-index-url https://download.pytorch.org/whl/cpu && python -m pytest --cov --cov-report=term-missing -q -p no:cacheprovider --cov-fail-under=25'
+```
+
 | Command | What it does |
 |---|---|
 | `make` / `make help` | lists every target |
 | `make test` | pytest: `tests/`, plus the script-style `test_*.py` files run as subprocesses (`test_learning.py` and `test_consolidation.py` are left out: they need trained model files) |
-| `make coverage` | the same with line coverage: terminal report with missing lines, HTML in `htmlcov/` |
+| `make coverage` | the same with line coverage: terminal report with missing lines, HTML in `htmlcov/`. Fails below `COV_MIN` (25, the repo-wide figure; raise it as tests are added) |
 | `make lint` | `ruff check`, read-only |
 | `make ruff` | `ruff check` plus `ruff format --check`, read-only (the pre-commit gate) |
 | `make format` | `ruff format`, **writes**. It would rewrite most of the existing scripts: run it only when you mean to reformat |
