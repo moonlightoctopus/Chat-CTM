@@ -7,23 +7,20 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE);
 
 
 def jobs():
-    """the three rounds that were queued on the laptop (z13a general, z13b its control, z13c second general round), rebuilt from the saved job settings"""
+    """the pair a new container starts with: the current chat model, with and without hearing its own letters (--self_fb)"""
     base = json.load(open(os.path.join(ROOT, "evalout", "rl_base_args.json")))["args"]
 
-    def make(init, out, gen, seed):
+    def make(out, self_fb):
         a = list(base)
         def setv(k, v):
             if k in a: a[a.index(k) + 1] = v
             else: a.extend([k, v])
-        def get(k): return a[a.index(k) + 1]
-        setv("--init", init); setv("--out", out); setv("--seed", seed)
+        setv("--init", "out/nUc3.pt"); setv("--out", out); setv("--seed", "5")
         setv("--recall_p", "0.30"); setv("--recall_multi", "0.8"); setv("--recall_first", "0.6")
-        if gen: setv("--data2", get("--data2") + ",data_und_gen.pt,data_und_gen.pt"); setv("--recall", "data_recall_gen.pt")
+        if self_fb: setv("--self_fb", self_fb)
         return dict(action="stream", args=a)
 
-    return {"z13a_general": make("out/nUv1.pt", "out/nGa1.pt", True, "5"),
-            "z13b_general_ctl": make("out/nUv1.pt", "out/nGc1.pt", False, "5"),
-            "z13c_general2": make("out/nGa1.pt", "out/nGa2.pt", True, "6")}
+    return {"a01_selffb": make("out/nSf1.pt", "0.5"), "a02_selffb_ctl": make("out/nSf0.pt", None)}
 
 
 def main():
