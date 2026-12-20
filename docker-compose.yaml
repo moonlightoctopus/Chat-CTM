@@ -21,6 +21,9 @@ services:
         TORCH_INDEX: ${TORCH_INDEX:-https://pypi.org/simple}
     restart: unless-stopped
     stop_grace_period: 60s     # a stopped job resumes from its autosave
+    mem_limit: ${CTM_MEM_LIMIT:-14g}          # RAM cap; the shared 121 GB also holds vLLM (measured peak here: 10 GiB)
+    memswap_limit: ${CTM_MEM_LIMIT:-14g}      # same value as mem_limit: no swap
+    oom_score_adj: 1000        # if memory runs out, the kernel stops this container first, not vLLM
     volumes:
       - type: bind             # practice data and starting models, read-only
         source: ${CTM_DATA:-/srv/timemachine-local/llm-training-grounds/chatctm-train}
@@ -34,6 +37,7 @@ services:
       - /etc/localtime:/etc/localtime:ro   # name the folders in the host's time zone
     environment:
       CTM_RUN: ${CTM_RUN:-}
+      CTM_GPU_FRACTION: ${CTM_GPU_FRACTION:-0.30}   # share of GPU memory one training process may use (gpu_cap.py); empty = no cap
     deploy:
       resources:
         reservations:

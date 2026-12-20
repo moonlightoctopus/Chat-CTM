@@ -32,6 +32,12 @@ Stop / resume:           docker compose stop   /   docker compose start      (a 
 Each new container starts a new run with fresh copies of the starting models and jobs. Stopping and starting a container continues
 its run. To continue an older run in a new container: `CTM_RUN=<folder name> docker compose up -d`.
 
+## Memory caps (dgx-spark shares its memory with vLLM)
+The `chatctm` service is capped so that it, not vLLM, dies first if memory runs out: `mem_limit` and `memswap_limit` (no swap) of
+`CTM_MEM_LIMIT` (default 14g), `oom_score_adj: 1000`, and `CTM_GPU_FRACTION` (default 0.30, a number in (0, 1]; empty = no cap), which
+`gpu_cap.py` turns into `torch.cuda.set_per_process_memory_fraction` in each training process. Change them with e.g.
+`CTM_MEM_LIMIT=20g CTM_GPU_FRACTION=0.40 docker compose up -d`.
+
 ## What has and has not been tested
 Tested: the runner's file handling (`python docker/test_runner.py`), and on dgx-spark the image build and compiling the GPU kernels.
 Not tested: a complete training run on dgx-spark.

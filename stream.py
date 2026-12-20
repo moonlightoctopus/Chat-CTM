@@ -16,6 +16,7 @@ import torch, torch.nn as nn, torch.nn.functional as F
 from torch.utils.checkpoint import checkpoint
 import re
 from ca import CACore, NONE
+from gpu_cap import apply_gpu_fraction
 
 KINDS = []                       # question kinds (when --kind_w > 0)
 QUIET = 256                      # mouth class 256 = stay quiet
@@ -787,6 +788,7 @@ def train(a):
     torch.set_num_threads(a.threads); random.seed(a.seed); torch.manual_seed(a.seed)
     if a.cudnn_bench: torch.backends.cudnn.benchmark = True
     dev = "cuda" if torch.cuda.is_available() else "cpu"
+    apply_gpu_fraction()                                                    # CTM_GPU_FRACTION caps this process's GPU memory (unset: no cap)
     a.listen = a.listen or a.look2                                          # two looks are a listening memory too
     if a.init and not os.path.isfile(a.init): raise SystemExit(f"init {a.init} does not exist")
     need_ = [p_ for p_ in (a.data2 or "").split(",") + (a.math_test or "").split(",") if p_]; waited_ = 0
