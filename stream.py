@@ -527,7 +527,6 @@ EACHD = []       # (prompt text, right reply, what it said) per answer of the la
 EACH = []        # (cluster, 0/1) per answer of the last fitness_eval, for paired errors in evalout/score_chat.py
 
 
-@torch.no_grad()
 def own_letters(FB, TG, said, share, S):
     """For a random `share` of the letters it should say, the echo it hears becomes the letter IT chose at the moment that letter was due
     (timetable unchanged: moments 1..S after the letter starts).  Where it chose to stay quiet the correct letter is kept."""
@@ -538,6 +537,7 @@ def own_letters(FB, TG, said, share, S):
     return out
 
 
+@torch.no_grad()
 def fitness_eval(m, items, sil, dev, reps=2, group=3, skip=()):
     """exact / letter-match of FREE-running answers to ALL the unseen phrasings (this is what the genetic algorithm maximises).  Every stream is stepped TOGETHER (one batch), seeded noise."""
     m.eval(); ss = []
