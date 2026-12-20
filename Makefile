@@ -15,6 +15,9 @@ else
 PYTHON ?= $(SYS_PYTHON)
 endif
 
+# line-coverage floor of make coverage: the repo-wide figure with torch 2.14.1 was 25.3%, so it can only go up (make coverage COV_MIN=0 to just see the report)
+COV_MIN ?= 25
+
 help:
 	@$(SYS_PYTHON) devtool.py help
 
@@ -31,7 +34,7 @@ test: check-dev check-torch
 	$(PYTHON) -m pytest
 
 coverage: check-dev check-torch
-	$(PYTHON) -m pytest --cov --cov-report=term-missing --cov-report=html
+	$(PYTHON) -m pytest --cov --cov-report=term-missing --cov-report=html --cov-fail-under=$(COV_MIN)
 
 lint: check-dev
 	$(PYTHON) -m ruff check .

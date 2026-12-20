@@ -173,3 +173,23 @@ def test_ca4_tau_is_positive_and_above_one():
 def test_build_picks_the_core_from_the_config(cfg, cls):
     m = S_.build(dict(cfg, spont=0.25))
     assert type(m) is cls and m.spont == 0.25
+
+
+def test_persistent_kernel_path_matches_the_plain_loop_on_cpu():
+    torch.manual_seed(0)
+    m = S_.StreamCA(G=12, C=12, k=5, persist=True).eval()
+    mel, fb = data()
+    with torch.no_grad():
+        kernel = m(mel[:1, :4], fb[:1, :4])
+        m.persist = False
+        plain = m(mel[:1, :4], fb[:1, :4])
+    torch.testing.assert_close(kernel[0], plain[0], atol=1e-5, rtol=1e-4)
+    torch.testing.assert_close(kernel[1], plain[1], atol=1e-5, rtol=1e-4)
+
+
+def test_build_makes_a_pipes_brain():
+    m = S_.build({"core": "pipe", "ca_g": 3, "ca_c": 4, "pipe_l": 2, "spont": 0.0})
+    mel, fb = data()
+    with torch.no_grad():
+        out = m(mel[:1, :4], fb[:1, :4])
+    assert type(m).__name__ == "StreamPipe" and out[0].shape == (1, 4, 257)

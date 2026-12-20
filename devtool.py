@@ -6,6 +6,7 @@ Windows has no make by default: every Makefile target is one plain command, list
 
 import importlib.util
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -49,6 +50,14 @@ HELP = (
 )
 
 
+def torch_install_hint() -> str:
+    """The pip command that installs torch for the tests.  Intel Macs have no wheel newer than 2.2.2 (which needs numpy<2)."""
+    py = venv_python(Path())
+    if platform.system() == "Darwin" and platform.machine() == "x86_64":
+        return f'{py} -m pip install torch==2.2.2 "numpy<2"'
+    return f"{py} -m pip install torch=={TORCH_PIN} numpy"
+
+
 def venv_python(root: Path = ROOT) -> Path:
     """The venv interpreter: Scripts/python.exe on Windows, bin/python elsewhere."""
     return root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
@@ -61,7 +70,7 @@ def help_text() -> str:
         lines.extend(f"  make {name:<12} {text}" for name, text in rows)
         lines.append("")
     lines.append("Torch is not in requirements-dev.txt.  After 'make install' add it once:")
-    lines.append(f"  {venv_python(Path())} -m pip install torch=={TORCH_PIN} numpy")
+    lines.append(f"  {torch_install_hint()}")
     return "\n".join(lines)
 
 
@@ -106,7 +115,7 @@ def check(group: str) -> int:
     if not lacking:
         print(f"ok: {', '.join(NEEDS[group])} import")
         return 0
-    fix = "make install" if group == "dev" else f"{venv_python(Path())} -m pip install torch=={TORCH_PIN} numpy"
+    fix = "make install" if group == "dev" else torch_install_hint()
     print(f"ERROR: cannot import {', '.join(lacking)} with {sys.executable}.\n       Run: {fix}", file=sys.stderr)
     return 1
 
@@ -124,7 +133,7 @@ def install(root: Path = ROOT) -> int:
     if done.returncode:
         print("ERROR: pip failed, see above.", file=sys.stderr)
         return done.returncode
-    print(f"\ninstalled the dev tools into {root / '.venv'}\nnext, once:  {venv_python(Path())} -m pip install torch=={TORCH_PIN} numpy")
+    print(f"\ninstalled the dev tools into {root / '.venv'}\nnext, once:  {torch_install_hint()}")
     return 0
 
 

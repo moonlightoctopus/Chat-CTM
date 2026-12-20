@@ -127,3 +127,14 @@ def test_install_reports_pip_failure(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(devtool.subprocess, "run", lambda cmd, check: Failed())
     assert devtool.install(tmp_path) == 3
     assert "pip failed" in capsys.readouterr().err
+
+
+def test_torch_hint_names_the_right_wheel_for_each_machine(monkeypatch):
+    monkeypatch.setattr(devtool.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(devtool.platform, "machine", lambda: "x86_64")
+    assert "torch==2.2.2" in devtool.torch_install_hint() and "numpy<2" in devtool.torch_install_hint()
+    monkeypatch.setattr(devtool.platform, "machine", lambda: "arm64")
+    assert f"torch=={devtool.TORCH_PIN}" in devtool.torch_install_hint()
+    monkeypatch.setattr(devtool.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(devtool.platform, "machine", lambda: "AMD64")
+    assert f"torch=={devtool.TORCH_PIN} numpy" in devtool.torch_install_hint() and devtool.torch_install_hint() in devtool.help_text()

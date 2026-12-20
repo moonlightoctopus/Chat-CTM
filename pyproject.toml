@@ -14,7 +14,7 @@ addopts = "-ra"
 [tool.coverage.run]
 source = ["."]
 patch = ["subprocess"]       # the script-style tests run as subprocesses; count their lines too
-omit = ["tests/*", "test_*.py", "docker/test_runner.py"]
+omit = ["tests/*", "test_*.py", "docker/test_runner.py", ".venv/*", "htmlcov/*"]       # test files and tool folders, no production code
 
 [tool.coverage.report]
 show_missing = true
