@@ -1,7 +1,7 @@
 # Testing Standards
 
 ## What exists
-- Mechanics tests, plain scripts run with `python`: `test_brain.py` (geometry drift, sleep, rewiring), `test_learning.py`, `test_consolidation.py`. No pytest config.
+- Mechanics tests, plain scripts run with `python`: `test_brain.py` (geometry drift, sleep, rewiring), `test_learning.py`, `test_consolidation.py`, `test_stream.py`. Pytest is configured in `pyproject.toml`; run `make test` (tests in `tests/`, `make coverage` for coverage).
 - Model exams: `exam.py`, `closed_eval.py`, `chat_check.py`, `evalout/chat_exam.py`, `evalout/general_exam.py`, scorecards, `evalout/check_*.py`, `evalout/ablate_*.py`.
 
 ## Rules for experiments (these are the real tests)

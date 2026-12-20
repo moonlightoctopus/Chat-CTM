@@ -1,7 +1,7 @@
 # Tech Context
 
 ## Stack
-- Python (this Mac: 3.14.7), PyTorch (imported by ~41 scripts), numpy. No `requirements.txt` or `pyproject.toml` exists; dependencies are implicit.
+- Python (this Mac: 3.14.7), PyTorch (imported by ~41 scripts), numpy. Runtime dependencies (torch, numpy) are implicit; only dev tools are pinned in `requirements-dev.txt` (ruff, pytest, pytest-cov, coverage), configured in `pyproject.toml`.
 - TTS: Piper (`en_US-lessac-medium`, one voice) and Windows SAPI. Neither is verified on this Mac.
 - Custom GPU kernels (`pipes_fast*.py`, `gru_fast.py`, `fma_micro.py`) compiled at start for the local GPU.
 - Rust (`bitca/Cargo.toml`) for the dropped binary-grid prototype.
@@ -22,12 +22,18 @@
 - Large data and checkpoints are git-ignored (`*.pt`, `*.wav`, `wav_*/`, `pilot/`, `relay_archive/`, `docker/app/`).
 - Never commit as part of automated checks (`CRONS.md` rule); commits go through `/git:commit` when the operator asks.
 
+## Dev tooling (2026-12-20, on main)
+- `make test` runs pytest over `tests/` (runner, scripts, stream models/eval/data, devtool).
+- Lint is red on existing code (41,746 ruff findings). Reformatting is undecided: do NOT run `make format` on existing files.
+- Pending, on branch `fix/fitness-eval-no-grad` (cf0c670), not yet merged: stream.py training tests (~90% coverage), coverage floor `COV_MIN`, Intel Mac route; a second PR.
+
 ## Commands (from the docs)
 ```
 python build_data.py --backend piper --synth --out data.pt --wavs wav_dir
 python train_chat.py data.pt --iters 1500 --static --curriculum --n 256 --bs 16
 python chat.py ctm_final.pt data_toy.pt --backend piper
 python chat_check.py ctm_final.pt
-python test_brain.py            # mechanics tests (also test_learning.py, test_consolidation.py)
+python test_brain.py            # mechanics tests (also test_learning.py, test_consolidation.py, test_stream.py)
+make help                       # make targets: install, test, coverage, lint, format, ruff, clean (plain make + devtool.py, no bash: a co-developer is on Windows; not yet run on Windows)
 python docker/make_context.py   # rebuild docker/app
 ```

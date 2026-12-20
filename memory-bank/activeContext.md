@@ -11,6 +11,13 @@ Snapshot from the last `AUTOPILOT.md` entry (2026-12-17 17:40). Re-read `AUTOPIL
 - Training is moving to the operator's new work computer. `docker/` was built for it (`make_context.py` -> `docker/app` ~4 GB, `Dockerfile`, `runner.py`, jobs z13a/b/c from nUv1).
   A CPU dry run of z13a passed; the image build and GPU kernels are NOT tested (Docker Desktop was not running). The operator mentioned "using DNS": meaning unclear, asked.
 
+## Incident: final scoring ran out of memory (2026-12-20)
+- Commit 119ea8c (`--self_fb`) inserted `own_letters` between `@torch.no_grad()` and `fitness_eval`, so the decorator landed on `own_letters` and final scoring kept the autograd graph. All 4 completed Spark runs died `rc -9` after `done`, with no FITNESS line. Fixed on main: 21b2f3b (PR #1, 2da5d15). `test_stream.py` now catches it.
+- Lesson: when adding a function above a decorated one, check which function the decorator lands on.
+- PENDING: the fix's first real GPU scoring step (job z18a_plain_after_general, run 2026-12-20-103932). Do not call it proven.
+- Known, not fixed: `stream.py` removes the autosave before `final_eval`, so a crash while scoring repeats the whole training.
+- The Spark's memory is shared by GPU and system, and training runs beside vLLM. Docker's accounting did not show the ~100 GiB spike, so a container `mem_limit` alone would not have stopped it. `chatctm` has no memory cap today; a cap was proposed and is on hold until that job finishes.
+
 ## Open research threads
 - Dose-then-plain recall training: real but small gain after equal-round controls (about +.01 to +.02, BRAIN Check 95).
 - General-data practice (z13a_general, build_gen.py, `evalout/general_exam.py`): baseline nUv1 exact 16/88, gist 33/88 (BRAIN Check 94).

@@ -14,4 +14,4 @@ Derived from AUTOPILOT.md / BRAIN.md as of 2026-12-17. Operator decides priority
 ## Later
 - Feedback loops in the pipes grid (delayed by a whole chunk first, to keep the parallel scan).
 - Predictive (self-supervised) learning, feelings (valence from a heard "good"/"no", arousal scaling learning and memory writes, outer-loop dopamine tuning).
-- Unify and document dependencies (no requirements file exists).
+- Pin runtime dependencies (only dev tools are pinned today).
