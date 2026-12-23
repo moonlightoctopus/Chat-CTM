@@ -437,6 +437,8 @@ def grow_pipes(sd, own, G):
             for a0, a1 in ((0, 0), (C0, C1)):                                      # first half = what flows in, second half = how far the valves open
                 v[a1:a1 + C0] = 0; v[a1:a1 + C0, :C0] = o[a0:a0 + C0]
         elif k.endswith("pipes.1.bias"): v[:C0] = o[:C0]; v[C1:C1 + C0] = o[C0:]
+        elif k in ("hear_area.pin.weight", "ops.weight") and o.shape[0] == w.shape[0] and o.shape[1] == n0: v.zero_(); v[:, :n0] = o      # read the grid's hearing face / top (channel-major, old channels first): the new channels start unread
+        elif k == "listen.val_in.weight" and o.shape[0] == w.shape[0] and w.shape[1] - o.shape[1] == (C1 - C0) * G * G: v.zero_(); v[:, :n0] = o[:, :n0]; v[:, n0 + (C1 - C0) * G * G:] = o[:, n0:]      # [heard | sound features | mel]: the heard part widens, the rest shifts right
         else: continue
         out[k] = v
     return out
