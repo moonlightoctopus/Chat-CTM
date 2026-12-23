@@ -9,6 +9,11 @@ pipeline {
             defaultValue: false,
             description: 'After the build and the check, start the queued training jobs on the GPU (hours of work).'
         )
+        string(
+            name: 'RESUME_RUN',
+            defaultValue: '',
+            description: 'With START_TRAINING: continue this results folder (for example 2026-12-20-103932) with its queue and autosaves, instead of starting a new dated folder with the image seed jobs.'
+        )
         booleanParam(
             name: 'REPLACE_BUSY',
             defaultValue: false,
@@ -127,7 +132,7 @@ assert torch.version.cuda, "this torch build has no CUDA support"
                             esac
                         fi
                         if [ -n "$(docker ps -aq --filter 'name=^/chatctm$')" ]; then docker rm -f chatctm; fi
-                        docker compose up -d --no-build chatctm
+                        CTM_RUN="${RESUME_RUN:-}" docker compose up -d --no-build chatctm
 
                         # broken runs have failed within a minute: watch for three
                         end=$(($(date +%s) + 180))

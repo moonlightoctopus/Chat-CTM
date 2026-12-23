@@ -483,6 +483,7 @@ def grow_motor(sd, own, H0, H1, std=0.02):
                     if k.startswith("motor.weight_hh"): v[rn, H0:] = 0.0                  # old units do NOT read the new units
                 else: v[rn] = o[ro]                                                           # biases: new units 0
         elif k.startswith(("motor_out.weight", "ops_g.weight")) and o.dim() == 2 and o.shape[1] == H0 and w.shape[1] == H1: v[:, :H0] = o                  # read-outs: new units write nothing yet
+        elif k.startswith("listen.") and o.dim() == 2 and o.shape[0] == w.shape[0] and w.shape[1] - o.shape[1] == H1 - H0: v[:, :o.shape[1]] = o      # the listening memory READS the speech state (its look queries, steer, gate): old columns kept, the new units' columns start at zero = the same look as before
         else: continue
         out[k] = v
     return out
