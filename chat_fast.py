@@ -19,6 +19,7 @@ from ca import NONE
 STOP = int(os.environ.get('CHAT_STOP', 20)); NT = int(os.environ.get('CHAT_THREADS', 4))
 GAP = int(os.environ.get('CHAT_GAP', 60)); AFTER = int(os.environ.get('CHAT_AFTER', 100))      # quiet moments before each question / after each reply (the brain simply idles through them)
 SOLVE = "--use_solve" in sys.argv                                                                 # solve each question in one pass (solve.py); exams see the flag too
+NOISE = float(os.environ.get('CHAT_NOISE', 0.3))                                               # size of the room noise it hears between and around sounds (0 = silence)
 PAUSE = float(os.environ.get('CHAT_FEEDBACK_PAUSE', 1.0))                                       # seconds between a reply and feeding it back (so you can read along / cut in)
 
 
@@ -68,10 +69,10 @@ class Runner:
     def __init__(self, m, sil, S):
         self.m, self.sil, self.S = m, sil, S; self.state = m.zero_state(1, sil[None]); self.logits = m.speak_logits(self.state[0]) if not hasattr(m, "_chunk") else None
         self.fb_c, self.fb_left, self.prev, self.quiet, self.moments = NONE, 0, QUIET, 0, 0
-        self.parallel = hasattr(m, "_chunk") and all(r == 1 for r in getattr(m, "rates", [1])) and not getattr(m, "motor_n", 0)
+        self.parallel = hasattr(m, "_chunk") and all(r == 1 for r in getattr(m, "rates", [1])) and not getattr(m, "motor_n", 0) and getattr(m, "td_in", None) is None
         if self.parallel: self.hs = [torch.zeros(1, m.C, m.G, m.G, m.G) for _ in range(m.L)]
 
-    def noise(self, n): return self.sil.expand(n, -1) + 0.3 * torch.randn(n, self.sil.shape[-1])
+    def noise(self, n): return self.sil.expand(n, -1) + NOISE * torch.randn(n, self.sil.shape[-1])
 
     def decide(self):                                    # what is it saying right now? returns a letter when a new one starts
         c = int(self.logits.argmax(1)); letter = None
@@ -126,7 +127,7 @@ class Chat:
         k = self.stride; self.pool = (lambda x: F.avg_pool1d(x.T[None], k, k, ceil_mode=True)[0].T) if k > 1 else (lambda x: x)
         self.voice = Voice(); self.r = Runner(m, self.sil, S); self.lock = threading.Lock(); self.waiting = 0
         self.stop = threading.Event(); self.t_start = time.time(); self.alwayson = alwayson; self.on_letter = None; self.feedback = 0
-        self.path = path; self.last = None; self.rated = False
+        self.path = path; self.last = None; self.rated = False; self.hist = []
         torch.set_num_threads(1); self.moment_s = 0.01 * self.stride
         if alwayson: threading.Thread(target=self._idle, daemon=True).start()
 
@@ -147,12 +148,13 @@ class Chat:
         up = time.time() - self.t_start; r = self.r
         return f"{'always-on' if self.alwayson else 'on-demand'} | up {up:.0f}s | {r.moments} moments run ({r.moments / max(up, 1e-9):.0f}/s; real time = {1 / self.moment_s:.0f}/s) | spontaneous firing {self.spont}"
 
-    def ask(self, line):
-        r = self.r; self.waiting += 1
+    def ask(self, line, seed=None):
+        r = self.r; self.waiting += 1; seed = int(torch.randint(0, 2 ** 31 - 1, (1,))) if seed is None else seed
         try: self.lock.acquire()
         finally: self.waiting -= 1                                  # (also if Ctrl+C arrives while waiting for the brain)
         try:
             with torch.no_grad():
+                torch.manual_seed(seed)                                         # the room noise it hears is drawn from this seed, kept with a score so the reply can be replayed exactly
                 T0 = time.time(); torch.set_num_threads(NT); mel = self.pool(self.voice.mel(line, self.st)); T1 = time.time()
                 r.listen(torch.cat([r.noise(max(2, GAP // self.stride)), mel, r.noise(6)])); T2 = time.time()
                 torch.set_num_threads(1); out, started, steps = "", False, 0; letter = r.decide()
@@ -163,7 +165,7 @@ class Chat:
                 T3 = time.time()
                 if AFTER > 0: torch.set_num_threads(NT); r.listen(r.noise(AFTER // self.stride)); torch.set_num_threads(1)
         finally: self.lock.release()
-        self.last = (line, out); self.rated = False
+        self.last = (line, out); self.rated = False; self.hist.append((line, out, seed))
         return out, f"voice {T1-T0:.2f}s | question {len(mel)} moments in {T2-T1:.2f}s | reply {steps} moments in {T3-T2:.2f}s | total {T3-T0:.2f}s"
 
     def rate(self, score):
@@ -175,7 +177,7 @@ class Chat:
         if self.last is None: return "nothing to score yet: ask it something first"
         os.makedirs(RATINGS, exist_ok=True)
         with open(os.path.join(RATINGS, os.path.splitext(os.path.basename(self.path))[0] + ".jsonl"), "a", encoding="utf-8") as f:
-            f.write(json.dumps(dict(time=time.strftime("%Y-%m-%d %H:%M:%S"), model=os.path.basename(self.path), you=self.last[0], reply=self.last[1], score=score, rescored=self.rated)) + "\n")
+            f.write(json.dumps(dict(time=time.strftime("%Y-%m-%d %H:%M:%S"), model=os.path.basename(self.path), you=self.last[0], reply=self.last[1], score=score, rescored=self.rated, seed=self.hist[-1][2], history=[list(h) for h in self.hist[:-1][-6:]])) + "\n")
         again, self.rated = self.rated, True
         return f"scored {score:+d} for: {_nice(self.last[1])!r}" + (" (replaces your earlier score for this reply)" if again else "")
 

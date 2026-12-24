@@ -11,7 +11,7 @@ from ca import NONE
 
 
 def usable(m):
-    return hasattr(m, "_chunk") and m.motor_n and all(r == 1 for r in m.rates)
+    return hasattr(m, "_chunk") and m.motor_n and all(r == 1 for r in m.rates) and getattr(m, "td_in", None) is None
 
 
 def listen(m, state, frames):

@@ -178,7 +178,7 @@ class LiveStep(nn.Module):
 
 
 class StreamPipe(nn.Module):
-    def __init__(self, G=8, C=16, L=8, k=3, n_mel=40, emb=16, spont=0.0, chunk=128, sep=False, fast_scan=True, scan_kind='log', mouth='face', dw='conv', rates=None, spatial_every=1, n_aux=0, n_kind=0, motor=0, inner=0, listen=0, area=0, predict=0, recall=0, episode=0, recency=0, area_h=384, area_l=2, hear_at=None, eye_dim=0, n_ops=0, n_opsg=0):
+    def __init__(self, G=8, C=16, L=8, k=3, n_mel=40, emb=16, spont=0.0, chunk=128, sep=False, fast_scan=True, scan_kind='log', mouth='face', dw='conv', rates=None, spatial_every=1, n_aux=0, n_kind=0, motor=0, inner=0, listen=0, area=0, predict=0, recall=0, episode=0, recency=0, area_h=384, area_l=2, hear_at=None, eye_dim=0, n_ops=0, n_opsg=0, topdown=0):
         super().__init__()
         self.mouth_kind = mouth
         self.rates = list(rates) if rates else [1] * L                           # clockwork: layer li updates every rates[li] moments (slow floors on top)
@@ -194,6 +194,9 @@ class StreamPipe(nn.Module):
         SCAN['fn'] = scan_cumprod if scan_kind == 'cumprod' else scan_log
         self.mouth = nn.Linear(C * G * G, 257)                                   # top layer, face z=G-1
         self.hear_head = nn.Linear(C * G * G, 257)                               # layer L//2, face x=0 (training aid)
+        self.td_in = self.td_out = None
+        if topdown:                                                                  # TOP-DOWN FEEDBACK: what the top layer held one chunk ago flows back down onto the ear face (zero at first: a warm-started brain behaves exactly as before)
+            self.td_in = nn.Linear(C * G * G, topdown); self.td_out = nn.Linear(topdown, C * G * G); nn.init.zeros_(self.td_out.weight); nn.init.zeros_(self.td_out.bias)
         self.hear_area = None
         if area:                                                                     # HEARING AREA: a recurrent helper for the hearing head (hear_area.py)
             import hear_area; self.hear_area = hear_area.HearArea(C * G * G, n_mel, h=area_h, layers=area_l, predict=bool(predict))
@@ -214,10 +217,11 @@ class StreamPipe(nn.Module):
         self.ops_g = nn.Linear(motor, n_opsg) if (n_opsg and motor) else None    # training aid: the SPEECH AREA's own state must hold both numbers of the question (read in the same quiet moments)
         self.register_buffer("silence", torch.zeros(n_mel))
 
-    def _input(self, mel, fb):                                                   # (..., 40), (...) -> (..., C, G, G, G) with the ear face filled
+    def _input(self, mel, fb, td=None):                                          # (..., 40), (...) -> (..., C, G, G, G) with the ear face filled; td: the top layer's features one chunk ago (..., C*G*G)
         img = None
         if mel.shape[-1] > 40: img, mel = mel[..., 40:], mel[..., :40]            # frames carry [40 sound bands | the picture]; a model without eyes just hears the sound
         u = self.ear(torch.cat([mel, self.emb(fb)], -1)).view(*mel.shape[:-1], self.C, self.G, self.G)
+        if td is not None and self.td_in is not None: u = u + self.td_out(torch.tanh(self.td_in(td))).view(u.shape).to(u.dtype)
         x = u.new_zeros(*u.shape[:-2], self.G, self.G, self.G)
         x[..., 0, :, :] = u
         if img is not None and self.eye is not None: x[..., 0, :] = x[..., 0, :] + self.eye(img).view(*mel.shape[:-1], self.C, self.G, self.G)
@@ -225,8 +229,8 @@ class StreamPipe(nn.Module):
         return x
 
     # ---- training: whole time line in parallel (chunk by chunk, carrying each layer's flow over) ----
-    def _chunk(self, mel_c, fb_c, *hs):
-        B, Tc = mel_c.shape[:2]; x = self._input(mel_c, fb_c); new, hear = [], None
+    def _chunk(self, mel_c, fb_c, *hs, td=None):
+        B, Tc = mel_c.shape[:2]; x = self._input(mel_c, fb_c, td); new, hear = [], None
         for li, lay in enumerate(self.layers):
             r = self.rates[li]; scn = LinScan.apply if self.fast_scan else scan
             if r == 1:
@@ -247,14 +251,16 @@ class StreamPipe(nn.Module):
 
     def forward(self, mel, fb):
         B, T, _ = mel.shape
-        if getattr(self, "fast_core", False) and pipes_fast.supported(self):      # persistent GPU kernels (pipes_fast.py): same equations, ~no memory traffic
+        if getattr(self, "fast_core", False) and self.td_in is None and pipes_fast.supported(self):      # persistent GPU kernels (pipes_fast.py): same equations, ~no memory traffic
             feats, heard = pipes_fast.run_core(self, mel, fb, amin=getattr(self, "fast_amin", 0.05))
         else:
-            hs = [mel.new_zeros(B, self.C, self.G, self.G, self.G) for _ in range(self.L)]; O, Hs = [], []
+            hs = [mel.new_zeros(B, self.C, self.G, self.G, self.G) for _ in range(self.L)]; O, Hs = [], []; prev = None
             for s in range(0, T, self.chunk):
-                args = (mel[:, s:s + self.chunk], fb[:, s:s + self.chunk], *hs)
-                out = checkpoint(self._chunk, *args, use_reentrant=False) if (self.ckpt and self.training) else self._chunk(*args)
-                O.append(out[0]); Hs.append(out[1]); hs = list(out[2:])
+                args = (mel[:, s:s + self.chunk], fb[:, s:s + self.chunk], *hs); kw = {}
+                if self.td_in is not None:                                           # moment t hears the top layer's features of moment t - chunk (nothing yet in the first chunk)
+                    Tc = args[0].shape[1]; kw['td'] = mel.new_zeros(B, Tc, self.C * self.G * self.G) if prev is None else prev[:, :Tc]
+                out = checkpoint(self._chunk, *args, use_reentrant=False, **kw) if (self.ckpt and self.training) else self._chunk(*args, **kw)
+                O.append(out[0]); Hs.append(out[1]); hs = list(out[2:]); prev = out[0]
             feats = torch.cat(O, 1); heard = torch.cat(Hs, 1)
         said = self.mouth(feats); hl = self.hear_head(heard)
         if self.hear_area is not None: hl = hl + self.hear_area(heard, mel[..., :40], self.silence).to(hl.dtype)
@@ -295,7 +301,10 @@ class StreamPipe(nn.Module):
         hs = [z() if r == 1 else (z(), z()) for r in self.rates]
         return (hs, like.new_zeros(B, self.C, self.G, self.G), 0, (None, None)), None
     def step(self, state, _, mel_t, fb):
-        hs, t = state[0], state[2]; mh = state[3][0] if len(state) > 3 else None; x = self._input(mel_t, fb); new = []; heard = None
+        hs, t = state[0], state[2]; mh = state[3][0] if len(state) > 3 else None; new = []; heard = None
+        buf = state[3][4] if (len(state) > 3 and len(state[3]) > 4) else []; td = None
+        if self.td_in is not None: td = buf[0] if len(buf) >= self.chunk else mel_t.new_zeros(mel_t.shape[0], self.C * self.G * self.G)
+        x = self._input(mel_t, fb, td)
         for li, lay in enumerate(self.layers):
             r = self.rates[li]
             if r == 1:
@@ -315,14 +324,15 @@ class StreamPipe(nn.Module):
             sp, mh = self._speech(top.flatten(1)[:, None], fb[:, None], mh, None if hl is None else hl[:, None]); sp = sp[:, 0]
             if self.listen is not None:
                 add, ls = self.listen.step(mel_t[..., :40], self.silence, fb, heard.float(), hl.float().softmax(-1)[:, :256], self._g[:, 0], ls); sp = sp + add.to(sp.dtype)
-        return (new, top, t + 1, (mh, sp, ls, ha)), None
+        extra = ((buf + [top.flatten(1)])[-self.chunk:],) if self.td_in is not None else ()
+        return (new, top, t + 1, (mh, sp, ls, ha) + extra), None
     def speak_logits(self, state):
         said = self.mouth(state[1].flatten(1))
         return said + state[3][1] if (len(state) > 3 and state[3][1] is not None) else said
 
     def make_live(self, B=1):
         """Compiled one-moment function for live chat: returns (fn, state0) with fn(state, mel_t, fb) -> (state, logits), or None if this layout needs the plain step()."""
-        if any(r != 1 for r in self.rates) or self.motor_n: return None
+        if any(r != 1 for r in self.rates) or self.motor_n or self.td_in is not None: return None
         wrap = LiveStep(self).eval(); hs0 = torch.zeros(self.L, B, self.C, self.G, self.G, self.G)
         with torch.no_grad():
             tr = torch.jit.trace(wrap, (hs0, torch.zeros(B, 40), torch.full((B,), 257, dtype=torch.long)), check_trace=False)
