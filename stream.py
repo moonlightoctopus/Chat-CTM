@@ -892,12 +892,13 @@ def train(a):
             if npad: print(f"WIDER NEIGHBOURHOOD: {npad} kernels zero-padded from {shp[0]} to {shp[1]} (same function at the start)", flush=True)
         if not a.grow and not a.grow_grid and "ear.weight" in sd and "ear.weight" in own and sd["ear.weight"].shape != own["ear.weight"].shape:     # wider ear INPUT: keep what it already knew
             w = own["ear.weight"].clone(); o = sd["ear.weight"]; w[:, :o.shape[1]] = o; w[:, o.shape[1]:] = 0; keep["ear.weight"] = w
+        gm_ = {}
         if a.grow_motor and a.motor > a.grow_motor:
             gm_ = grow_motor(sd, own, a.grow_motor, a.motor); keep.update(gm_); print(f"SPEECH AREA WIDENED from {a.grow_motor} to {a.motor} units: {len(gm_)} tensors grown (old function kept, new units write nothing yet)", flush=True)
         if a.grow_grid:
             keep = grow_grid(sd, own, a.grow_grid, a.ca_g); print(f"GRID GROWN from {a.grow_grid}^3 to {a.ca_g}^3 cells: {len(keep)} tensors carried over (old cells keep their corner, new shell untuned)", flush=True)
         elif a.grow:
-            keep = grow_pipes(sd, own, a.ca_g); print(f"GROWN from {sd['layers.0.cell'].shape[1]} to {a.ca_c} channels: {len(keep)} tensors carried over; new connections into old parts start at zero", flush=True)
+            keep = {**grow_pipes(sd, own, a.ca_g), **gm_}; print(f"GROWN from {sd['layers.0.cell'].shape[1]} to {a.ca_c} channels: {len(keep)} tensors carried over; new connections into old parts start at zero", flush=True)
         m.load_state_dict(keep, strict=False); print(f"init: {len(keep)} tensors from {a.init} (mouth is new: 256 letters + QUIET)", flush=True)
         if getattr(m, "hear_area", None) is not None and not any(k_.startswith("hear_area.") for k_ in keep) and os.path.isfile("hear_pre.pt"):      # a hearing area pre-trained on the PC (evalout/hear_pre.py)
             hp_ = torch.load("hear_pre.pt", map_location=dev); m.hear_area.load_state_dict({k_: v_ for k_, v_ in hp_.items() if not k_.startswith("lin.")}); m.hear_head.load_state_dict({"weight": hp_["lin.weight"], "bias": hp_["lin.bias"]})
