@@ -142,7 +142,7 @@ class DW2D(nn.Module):
 
 
 class PipeLayer(nn.Module):
-    def __init__(self, G, C, k, sep=False, dw='conv', spatial=True):
+    def __init__(self, G, C, k, sep=False, dw='conv', spatial=True, place=False):
         super().__init__()
         if not spatial:                                                          # a 'floor' with no neighbour flow: signals only mix inside each cell (much cheaper)
             self.pipes = nn.Conv3d(C, 2 * C, 1); pw = self.pipes
@@ -154,13 +154,18 @@ class PipeLayer(nn.Module):
             self.pipes = nn.Conv3d(C, 2 * C, k, padding=k // 2)                 # what flows in from the neighbourhood, and how far each valve opens
             pw = self.pipes
         self.cell = nn.Parameter(torch.zeros(1, C, G, G, G))                     # each cell's own tuning
+        self.cell_valve = nn.Parameter(torch.zeros(1, C, G, G, G)) if place else None     # PER-PLACE valve: every cell can hold its signals longer or shorter than its neighbours (the same wiring everywhere was a brain gap)
+        self.cell_gain = nn.Parameter(torch.zeros(1, C, G, G, G)) if place else None      # PER-PLACE gain of what flows in (exp of this; zero = as before)
         with torch.no_grad():
             pw.weight.mul_(0.5)
             pw.bias[C:].copy_(torch.linspace(0.0, 4.0, C))               # valves from 'pass straight on' (0.5) to 'hold for ~50 moments' (0.98)
         self.C = C
 
     def gates(self, x):                                                          # x: (N, C, G, G, G) -> valve a, inflow b
-        z = self.pipes(x); inflow, valve = z[:, :self.C] + self.cell, torch.sigmoid(z[:, self.C:])
+        z = self.pipes(x); inflow, valve = z[:, :self.C] + self.cell, z[:, self.C:]
+        if self.cell_gain is not None: inflow = inflow * torch.exp(self.cell_gain)
+        if self.cell_valve is not None: valve = valve + self.cell_valve
+        valve = torch.sigmoid(valve)
         return valve, (1 - valve) * inflow
 
 
@@ -178,7 +183,7 @@ class LiveStep(nn.Module):
 
 
 class StreamPipe(nn.Module):
-    def __init__(self, G=8, C=16, L=8, k=3, n_mel=40, emb=16, spont=0.0, chunk=128, sep=False, fast_scan=True, scan_kind='log', mouth='face', dw='conv', rates=None, spatial_every=1, n_aux=0, n_kind=0, motor=0, inner=0, listen=0, area=0, predict=0, recall=0, episode=0, recency=0, area_h=384, area_l=2, hear_at=None, eye_dim=0, n_ops=0, n_opsg=0, topdown=0):
+    def __init__(self, G=8, C=16, L=8, k=3, n_mel=40, emb=16, spont=0.0, chunk=128, sep=False, fast_scan=True, scan_kind='log', mouth='face', dw='conv', rates=None, spatial_every=1, n_aux=0, n_kind=0, motor=0, inner=0, listen=0, area=0, predict=0, recall=0, episode=0, recency=0, area_h=384, area_l=2, hear_at=None, eye_dim=0, n_ops=0, n_opsg=0, topdown=0, place=0):
         super().__init__()
         self.mouth_kind = mouth
         self.rates = list(rates) if rates else [1] * L                           # clockwork: layer li updates every rates[li] moments (slow floors on top)
@@ -189,7 +194,7 @@ class StreamPipe(nn.Module):
         self.hear_at = L // 2 if hear_at is None else hear_at                  # the hearing aid reads the grid after this layer
         self.emb = nn.Embedding(258, emb)
         self.ear = nn.Linear(n_mel + emb, C * G * G)                             # sound + its own last letter -> the face z=0
-        self.layers = nn.ModuleList([PipeLayer(G, C, k, sep, dw, spatial=(i % spatial_every == 0)) for i in range(L)])
+        self.layers = nn.ModuleList([PipeLayer(G, C, k, sep, dw, spatial=(i % spatial_every == 0), place=bool(place)) for i in range(L)])
         self.fast_scan = fast_scan
         SCAN['fn'] = scan_cumprod if scan_kind == 'cumprod' else scan_log
         self.mouth = nn.Linear(C * G * G, 257)                                   # top layer, face z=G-1
@@ -251,7 +256,7 @@ class StreamPipe(nn.Module):
 
     def forward(self, mel, fb):
         B, T, _ = mel.shape
-        if getattr(self, "fast_core", False) and self.td_in is None and pipes_fast.supported(self):      # persistent GPU kernels (pipes_fast.py): same equations, ~no memory traffic
+        if getattr(self, "fast_core", False) and self.td_in is None and self.layers[0].cell_valve is None and pipes_fast.supported(self):      # persistent GPU kernels (pipes_fast.py): same equations, ~no memory traffic
             feats, heard = pipes_fast.run_core(self, mel, fb, amin=getattr(self, "fast_amin", 0.05))
         else:
             hs = [mel.new_zeros(B, self.C, self.G, self.G, self.G) for _ in range(self.L)]; O, Hs = [], []; prev = None

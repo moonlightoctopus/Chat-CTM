@@ -19,6 +19,7 @@ from ca import NONE
 STOP = int(os.environ.get('CHAT_STOP', 20)); NT = int(os.environ.get('CHAT_THREADS', 4))
 GAP = int(os.environ.get('CHAT_GAP', 60)); AFTER = int(os.environ.get('CHAT_AFTER', 100))      # quiet moments before each question / after each reply (the brain simply idles through them)
 SOLVE = "--use_solve" in sys.argv                                                                 # solve each question in one pass (solve.py); exams see the flag too
+GAIN = float(os.environ.get('CHAT_GAIN', 0.0))                                                  # loudness change of the question in natural-log power (0.69 = +3 dB); for robustness tests
 NOISE = float(os.environ.get('CHAT_NOISE', 0.3))                                               # size of the room noise it hears between and around sounds (0 = silence)
 PAUSE = float(os.environ.get('CHAT_FEEDBACK_PAUSE', 1.0))                                       # seconds between a reply and feeding it back (so you can read along / cut in)
 
@@ -61,7 +62,7 @@ class Voice:
     def mel(self, text, st):
         self.n += 1; uid = f"q{self.n}"; self.p.stdin.write(f"{uid}\t{one_breath(online.speakable(text))}\n"); self.p.stdin.flush()
         self._wait("ok " + uid)
-        return (torch.from_numpy(dp.logmel(os.path.join(self.dir, uid + ".wav"))) - st["mean"]) / st["std"]
+        return (torch.from_numpy(dp.logmel(os.path.join(self.dir, uid + ".wav"))) + GAIN - st["mean"]) / st["std"]
 
 
 class Runner:
