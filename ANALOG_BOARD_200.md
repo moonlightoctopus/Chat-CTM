@@ -1,20 +1,35 @@
-# READ ME FIRST - the $200 training board (status 2026-12-28, written before 10:00)
+# READ ME FIRST - the $200 training board (final status 2026-12-28 ~09:15)
 ![block diagram](analog_board_200.png)
 
-**Goal (yours):** one PCB, ~$200 of parts, that does the whole training faster than Spark.
-**What is done, and what each piece proves**
-| piece | result | file |
-| required throughput | ~8.7e11 MAC/s (3 matmul passes of ~10.3M MAC/frame, 1.7e8 frames, Spark's ~6000 s) | analog200_calc.py |
-| architecture | one analog tile (N x N triode FETs); forward W x, backward W^T g, update g x^T all as tile passes; weights streamed from cheap memory | this file, figure |
-| speed (SPICE, ngspice 34) | settles in 2.6-32 ns for a 93-element column depending on element capacitance (1-12 pF); weak weights 3-5x slower | analog200_spice*.py |
-| precision (SPICE) | 4.8-6.7 bits per multiply if row swing <= 50 mV and gate overdrive >= 1 V (1.2 bits if not) | analog200_precision2.py |
-| tolerance of the trained model | weight mismatch to 5%, leak 0.5%/frame, state noise 0.03: no/small loss (-0.05 for all three together); beyond that it breaks | evalout/sc_analog.log, sc_noise.log |
-| software | --axis_only (6-neighbour core) and --pipe_noise (analog training noise) built and smoke-tested; Spark runs queued 05:00 | pipes.py, stream.py, morning_queue.py |
-**CORRECTION (00:50):** an element needs TWO FETs (compute FET + a sample switch that holds its weight on the gate capacitance), which I had priced as one; analog200_calc2.py has the corrected model. Full workload with found parts: ~$3.5k (cheap FETs, 31 MS/s) to ~$4.5k (ADG1211, 276 MS/s). The budget is reached only with BOTH a 10-20x cut in required MACs and ~$0.01 FETs (row 4-5 of the calc: ~$170-290). The MAC cut is a model question (smaller/sparser/4-bit model), being measured now (prune/quantise tests on the trained model, then Spark runs).
-**What is NOT solved (the real gap):** cost. With real parts found (list prices): cheap dual FETs ~$0.05/element at ~12-20 pF -> ~31 MS/s -> ~28,000 elements -> ~$1.4k; ADG1211-class switches 1 pF ~$0.59 -> 276 MS/s -> ~3,200 elements -> ~$1.9k. Target is ~$120 for elements: a 12-15x gap. The levers (below) are cutting the MACs 3-10x (axis-only core, sparsity, 4-bit/ternary weights, smaller model) and finding a ~$0.005, <=3 pF element.
-**Plan B if the analog gap stays open (digital, same board idea):** a used Kintex-7 XC7K410T FPGA core board is listed around $170 ([eBay](https://www.ebay.com/itm/116452083038)); it has ~1,540 DSP slices (my recollection of the Xilinx table - verify). At ~300 MHz with int8 double-packing that is ~9e11 MAC/s peak, i.e. roughly Spark's rate at best, realistically 0.5-0.8x with memory limits; plus carrier/power/memory it is ~$250-350. Not analog, but it is the one route I found where the numbers land near the budget.
-**Path to the $200 (from the sweep below):** an 8-16x cut in multiplies per frame + ~100 MS/s tile rate (<=3 pF elements, plain-load readout) + FETs <= $0.02 lands at ~$140-230. Bits are not the problem (6-bit per-row weights ~free); the multiply cut is the work.
-**Next experiments (Spark, 05:00 on):** noise-aware fine-tune of the trained model (does training with analog noise remove the -0.05 / -0.5 losses?) and the 6-neighbour core vs normal, two seeds.
+**Goal (yours):** one low-power PCB, ~$200 of parts, that does the whole training faster than Spark.
+
+## 1. The design (done, on paper + SPICE)
+One analog tile (N x N triode FETs, row DACs, column ADCs/TIAs) does forward W x, backward W^T g and update g x^T as three passes; weights stream from cheap memory; an FPGA/MCU does feeding, tiling, the GRU nonlinearities and the Spark link. Power is low by construction: elements dissipate ~microwatts, whole board ~4-6 W (~6 pJ/MAC vs ~160 pJ/MAC on Spark), passive cooling, USB-C power.
+
+## 2. What was verified (SPICE, ngspice 34, and the real trained model)
+| question | answer | file |
+| speed of a 93-element column | 2.6 ns (1 pF elements) to 32 ns (12 pF) settle with a plain load (~31-276 MS/s); weak weights 3-5x slower; TIA readout ~25-40 MS/s | analog200_spice*.py, analog200_tia.py |
+| precision of one multiply | 4.8-6.7 bits if row swing <= 50 mV and gate overdrive >= 1 V | analog200_precision2.py |
+| model vs analog errors | tolerates 5% weight mismatch, 0.5%/frame leak, 0.03 state noise (-0.05 together); breaks at 10%/2%/0.1 | evalout/sc_analog*.log |
+| model vs bit depth | per-row 6-bit weights ~free (-0.01..-0.05), 5-bit -0.12..-0.15, 4-bit collapse | evalout/sc_rowq*.log |
+| noise-aware fine-tune (Spark) | 1,500 steps gave NO extra robustness (-0.047 vs -0.050) | section 'Spark result 1' |
+
+## 3. What is NOT solved: the cost gap
+Required: ~8.7e11 MAC/s (to match Spark's ~100-min run). With real parts (list prices) the full workload costs ~$3.5-4.5k (an element = 2 FETs). The budget closes (~$140-230) only with an 8-16x cut in multiplies per frame AND ~100 MS/s tiles (<=3 pF elements, fast plain-load readout) AND FETs <= $0.02 (table 'Path to $200'). The 8-16x cut is the unsolved part, and tonight's tests say it will not come cheaply:
+- a 4x smaller GRU/hearing area retrained 17k steps (5.0M vs 10.8M MAC/frame) lost most skills (chat 0.21 vs 0.83);
+- one-shot pruning, SVD low-rank and the six-neighbour core all collapse without retraining; the retraining attempts (prune-50 fine-tune, hard axis cut) diverged; the gradual axis taper (off-axis taps faded out over 2,500 of 4,000 fine-tune steps) ended in collapse: chat fitness 0.000, maths 0.000, recall 0.003 (z45ai);
+- only bits (6-bit per row) and mismatch/leak/noise (to ~5%/0.5%/0.03) are cheap.
+
+## 4. Plan B (digital, same board idea)
+A used Kintex-7 XC7K410T core board is listed around $170 ([eBay](https://www.ebay.com/itm/116452083038)); 1,540 DSP48E1 slices (three distributor/article pages agree, e.g. [Utmel](https://www.utmel.com/components/kintex-7-xc7k410t-series-an-evergreen-mainstream-solution-in-fpga?id=7746); not yet checked against Xilinx's official DS180 table) and 406,720 logic cells ([AMD Kintex-7](https://www.amd.com/en/products/adaptive-socs-and-fpgas/fpga/kintex-7.html)). At ~300 MHz with int8 packing ~9e11 MAC/s peak, i.e. about Spark's rate at best, realistically 0.5-0.8x; ~$250-350 with carrier, power and memory. Not analog, but the one route found where the numbers land near the budget.
+
+## 5. Next steps (cheapest first)
+1. (free) G2/G3 sims done; next: SPICE of the weight-hold + sample switch with realistic leakage, and the 16x16 prototype schematic (BOM ~$130-230, section 'G3 prototype').
+2. (Spark) train the 6-neighbour core and a smaller core FROM SCRATCH with analog noise on, same recipe, to see what a hardware-native model can do; compare on ordinary chat/recall/bind.
+3. (Spark) gradual pruning with a lower learning rate (one-shot prune-50 diverged).
+4. (decision) analog board vs FPGA Plan B, after step 2.
+
+Code (pushed to GitHub, commits 4fa6de1, a4d09b1, d935c05, 0a1c3fe): --axis_only, --axis_taper, --pipe_noise, --prune; evalout/score_analog.py, score_noise.py, score_prune.py; analog200_*.py; mac_count.py.
 
 ---
 # $200 training board — design target (2026-12-28)
@@ -101,6 +116,19 @@ Reading: the budget closes at roughly an 8-16x cut in multiplies per frame, a ti
 | noise added to every stored state per frame | 0.03: -0.028; 0.1: -0.203 |
 | realistic mix (5% mismatch + 0.5% leak + 0.03 state noise) | -0.050 +- 0.022 |
 Use: 6-bit weights per row and 6-bit converters are about free; 5 bits cost ~0.12-0.15 without training; pruning needs training. Per-row scaling matters (per-tensor 6 bit is 2-9x worse), so give every tile row its own gain (a per-row output scale in the ADC/FPGA stage costs nothing in analog).
+
+## Spark result 1: noise-aware fine-tune (12-28 morning; 1,500 steps from the trained model nIm1, noise 5% mismatch / 0.5% leak / 0.03 state noise during training; control = same fine-tune without noise; scored locally in ONE call under simulated analog conditions)
+| model | clean | realistic analog mix (5%, .5%, .03) | pessimistic (10%, 2%, .1) |
+| control fine-tune (nIv2) | 0.7969 | 0.7469 (-0.050 +- 0.024) | 0.2625 (-0.534) |
+| noise-trained (nIv1) | 0.7781 (-0.019 +- 0.021) | 0.7312 (-0.047 vs its own clean) | 0.2313 (-0.566) |
+Verdict: 1,500 steps of noise-aware fine-tuning did NOT make the model more robust (the drop under noise is the same, ~-0.05 realistic). Training noise raised its training loss (speak-ce 0.085 vs 0.077), so it did act, but too briefly or too weakly to matter. Note also that the plain fine-tune itself cost ~0.04 of clean score vs nIm1 (0.84 in earlier calls): short re-training on this recipe is not free. Recall 0.657 (noise) vs 0.676 (control); bind 0.450 / 0.456; mathh2 0.607 / 0.640. Not tested: longer noise training, lower noise, noise on activations; the pessimistic mix breaks both.
+
+## Spark results 2-4 (12-28 morning)
+**Small model** (z45ac: speech GRU 1024 -> 256, hearing area 384 -> 128, same recipe, 17,000 steps, warm core/ear/mouth from nUc3, new small GRU/hearing area): forward MACs/frame 5.00M (vs 10.83M; -54%, i.e. only 2.2x fewer because the pipes core still costs 1.88M). Scores: ordinary chat 0.2125 vs 0.8281 for nIm1 in the same call (-0.62); maths (mathu) 0.063 vs 0.94; hard maths 0.055 vs 0.61; bind 0.106 vs 0.45; recall 0.173 vs 0.71. Verdict: shrinking the GRU/hearing area 4x and retraining 17,000 steps loses most skills. Caveat: the new small parts start from scratch (a warm-started small model could not be built), so some of the loss is the lost warm start. (Its '--axis_only' flag was not truly active: see the bug below.)
+**One-shot pruning** of nIm1 without retraining: 10% -0.009, 20% -0.10, 30% -0.24, 50%/75%/90% collapse. **Prune-50 fine-tune** (z45ad: prune 50%, 4,000 steps) diverged in the first minute (loss blew up). Pruning is not a cheap lever for this model.
+**Axis-only (six-neighbour) core**: found and fixed two bugs: (1) the gradient mask lived on the CPU (crashed on the GPU); (2) loading the init checkpoint re-filled the zeroed taps with dense weights, so the first 'axis-only' runs were actually 27-tap with frozen off-axis taps. After the fix, a hard cut from the trained weights (z45ae) diverged immediately; one-shot zeroing the 20 off-axis taps also collapses nIm1 (0.000). Tried --axis_taper 2500 in a 4,000-step fine-tune (z45ai): training loss rose as the taps shrank (answer-ce 4-6, ops-ce 6-9 vs ~0.1 normally) and never recovered; final exact scores ~0 on chat, maths and recall. So the six-neighbour core cannot be reached from the trained model by short fine-tuning; it would need training from scratch (untested). The plain 4,000-step control (z45aj) was still running at 09:30.
+**Low-rank (SVD) one-shot**: keep 50% of the smaller dimension -0.156; 25% -0.59; 12% collapse. Dense GRU weights are not low-rank enough to compress without training.
+**Net for the $200 target:** none of the model-side levers tested (bits aside) delivers the 8-16x multiply cut without retraining, and the one retraining test of a 2.2x smaller model lost most skills. The multiply cut remains the open problem.
 
 ## Low power (user request 2026-12-28) - analog200_calc2.py, estimates
 - The elements themselves dissipate almost nothing: a triode FET carrying ~50 uA at 50 mV drops ~2.5 uW; even 28,000 of them are ~70 mW. Weights are held as gate charge, so holding costs ~0 (only refresh when a tile is reloaded).
