@@ -936,6 +936,12 @@ def train(a):
     if new_age_: print("sense of newness is new in this run", flush=True)
     if fast_ or (new_td_ and a.td_fast) or new_rc_ or new_gate_ or new_wide_ or new_ep_ or (a.recall_mem and a.recall_recency):                                                    # the added parts start from little or nothing: they learn 5x faster than the rest
         pg_ = [dict(params=[p_ for n_, p_ in m.named_parameters() if not isfast_(n_)]), dict(params=[p_ for n_, p_ in m.named_parameters() if isfast_(n_)], mult=5.0)]
+    if a.axis_only:                                                                  # six-neighbour pipes: zero the 20 off-axis taps AGAIN after the init weights were loaded (the first mask came before the load)
+        msk_ = torch.zeros(1, 1, 3, 3, 3); msk_[0, 0, 1, 1, 1] = 1
+        for d_ in (-1, 1): msk_[0, 0, 1 + d_, 1, 1] = msk_[0, 0, 1, 1 + d_, 1] = msk_[0, 0, 1, 1, 1 + d_] = 1
+        with torch.no_grad():
+            for n_, p_ in m.named_parameters():
+                if n_.startswith("layers.") and n_.endswith("pipes.0.weight") and p_.dim() == 5: p_.mul_(msk_.to(device=p_.device, dtype=p_.dtype))
     if a.prune > 0:                                                                  # SPARSE TRAINING (hardware: a zero weight is a skipped multiply): zero the P% smallest weights of every big tensor and keep them zero
         for n_, p_ in m.named_parameters():
             if p_.dim() < 2 or n_.endswith(".cell") or p_.numel() < 1000: continue
