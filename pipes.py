@@ -141,6 +141,10 @@ class DW2D(nn.Module):
         return out.permute(0, 2, 1, 3, 4) + self.bias.view(1, -1, 1, 1, 1)
 
 
+NOISE = {'on': False, 'mm': 0.0, 'droop': 0.0, 'state': 0.0}   # --pipe_noise mm,droop,state: ANALOG-HARDWARE training noise (fresh weight mismatch every pass, valve leak, noise on the stored state); training only, off at eval
+AXIS = {'on': False}      # --axis_only: pipes touch only the 6 face neighbours (x, y, z +-1) and the cell itself, not the 27-cell block (hardware: one link per axis)
+
+
 class PipeLayer(nn.Module):
     def __init__(self, G, C, k, sep=False, dw='conv', spatial=True, place=False):
         super().__init__()
@@ -150,6 +154,11 @@ class PipeLayer(nn.Module):
             first = nn.Conv3d(C, C, k, padding=k // 2, groups=C) if dw == 'conv' else DW2D(C, k) if dw == 'z2d' else DWPipes(C, k, dw)
             self.pipes = nn.Sequential(first, nn.Conv3d(C, 2 * C, 1))
             pw = self.pipes[1]
+            if AXIS['on'] and dw == 'conv' and k == 3:
+                msk = torch.zeros(1, 1, 3, 3, 3); msk[0, 0, 1, 1, 1] = 1
+                for d in (-1, 1): msk[0, 0, 1 + d, 1, 1] = msk[0, 0, 1, 1 + d, 1] = msk[0, 0, 1, 1, 1 + d] = 1
+                with torch.no_grad(): first.weight.mul_(msk)
+                first.weight.register_hook(lambda g, m=msk: g * m)
         else:
             self.pipes = nn.Conv3d(C, 2 * C, k, padding=k // 2)                 # what flows in from the neighbourhood, and how far each valve opens
             pw = self.pipes
@@ -161,11 +170,24 @@ class PipeLayer(nn.Module):
             pw.bias[C:].copy_(torch.linspace(0.0, 4.0, C))               # valves from 'pass straight on' (0.5) to 'hold for ~50 moments' (0.98)
         self.C = C
 
+    def _noisy_pipes(self, x):                                                   # same maths as self.pipes(x) with random weight mismatch (separable pipes only)
+        if isinstance(self.pipes, nn.Sequential) and isinstance(self.pipes[0], nn.Conv3d) and isinstance(self.pipes[1], nn.Conv3d):
+            c1, c2, mm = self.pipes[0], self.pipes[1], NOISE['mm']
+            w1 = c1.weight * (1 + mm * torch.randn_like(c1.weight)); w2 = c2.weight * (1 + mm * torch.randn_like(c2.weight))
+            return F.conv3d(F.conv3d(x, w1, c1.bias, padding=c1.padding, groups=c1.groups), w2, c2.bias)
+        return self.pipes(x)
+
     def gates(self, x):                                                          # x: (N, C, G, G, G) -> valve a, inflow b
-        z = self.pipes(x); inflow, valve = z[:, :self.C] + self.cell, z[:, self.C:]
+        noisy = NOISE['on'] and self.training
+        z = self._noisy_pipes(x) if noisy else self.pipes(x); inflow, valve = z[:, :self.C] + self.cell, z[:, self.C:]
         if self.cell_gain is not None: inflow = inflow * torch.exp(self.cell_gain)
         if self.cell_valve is not None: valve = valve + self.cell_valve
         valve = torch.sigmoid(valve)
+        if noisy:
+            b = (1 - valve) * inflow
+            if NOISE['state']: b = b + NOISE['state'] * torch.randn_like(b)
+            if NOISE['droop']: valve = valve * (1 - NOISE['droop'])
+            return valve, b
         return valve, (1 - valve) * inflow
 
 
@@ -256,7 +278,7 @@ class StreamPipe(nn.Module):
 
     def forward(self, mel, fb):
         B, T, _ = mel.shape
-        if getattr(self, "fast_core", False) and self.td_in is None and self.layers[0].cell_valve is None and pipes_fast.supported(self):      # persistent GPU kernels (pipes_fast.py): same equations, ~no memory traffic
+        if getattr(self, "fast_core", False) and not (NOISE['on'] and self.training) and self.td_in is None and self.layers[0].cell_valve is None and pipes_fast.supported(self):      # persistent GPU kernels (pipes_fast.py): same equations, ~no memory traffic
             feats, heard = pipes_fast.run_core(self, mel, fb, amin=getattr(self, "fast_amin", 0.05))
         else:
             hs = [mel.new_zeros(B, self.C, self.G, self.G, self.G) for _ in range(self.L)]; O, Hs = [], []; prev = None
