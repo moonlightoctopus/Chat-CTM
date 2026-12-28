@@ -158,7 +158,7 @@ class PipeLayer(nn.Module):
                 msk = torch.zeros(1, 1, 3, 3, 3); msk[0, 0, 1, 1, 1] = 1
                 for d in (-1, 1): msk[0, 0, 1 + d, 1, 1] = msk[0, 0, 1, 1 + d, 1] = msk[0, 0, 1, 1, 1 + d] = 1
                 with torch.no_grad(): first.weight.mul_(msk)
-                first.weight.register_hook(lambda g, m=msk: g * m)
+                first.weight.register_hook(lambda g, m=msk: g * m.to(device=g.device, dtype=g.dtype))
         else:
             self.pipes = nn.Conv3d(C, 2 * C, k, padding=k // 2)                 # what flows in from the neighbourhood, and how far each valve opens
             pw = self.pipes
