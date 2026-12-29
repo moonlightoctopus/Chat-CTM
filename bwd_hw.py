@@ -11,27 +11,30 @@ Training only (the hooks act during backward, so inference is untouched).
 """
 import torch, torch.nn as nn
 
-def _hw(g, sigma, bits):
+def _hw(g, sigma, bits, sr=False):
     if g is None or not torch.is_tensor(g) or not g.is_floating_point() or g.numel() == 0: return g
     h = g
     if sigma > 0: h = h * (1 + sigma * torch.randn_like(h))
     if bits > 0:
         q = float(2 ** (bits - 1) - 1)
         s = h.detach().abs().amax().clamp_min(1e-30) / q
-        h = torch.round(h / s).clamp_(-q, q) * s
+        z = h / s
+        z = torch.floor(z + torch.rand_like(z)) if sr else torch.round(z)     # sr = stochastic rounding (unbiased on average)
+        h = z.clamp_(-q, q) * s
     return h.to(g.dtype)
 
 def apply(model, spec, weights_too=True):
-    sigma, bits = (float(x) for x in spec.split(",")[:2])
+    parts = spec.split(",")
+    sigma, bits = float(parts[0]), float(parts[1]); sr = len(parts) > 2 and parts[2] == "sr"
     n = 0
     def hook(mod, gin, gout):
-        return tuple(_hw(g, sigma, int(bits)) if torch.is_tensor(g) else g for g in gin)
+        return tuple(_hw(g, sigma, int(bits), sr) if torch.is_tensor(g) else g for g in gin)
     for mod in model.modules():
         if isinstance(mod, (nn.Linear, nn.GRU, nn.Conv1d, nn.Conv3d)):
             mod.register_full_backward_hook(hook); n += 1
     if weights_too:
         for p in model.parameters():
             if p.dim() >= 2 and p.requires_grad:
-                p.register_hook(lambda g: _hw(g, sigma, int(bits)))
-    print(f"bwd_hw: sigma={sigma} bits={int(bits)} on {n} modules (+ weight updates)", flush=True)
+                p.register_hook(lambda g: _hw(g, sigma, int(bits), sr))
+    print(f"bwd_hw: sigma={sigma} bits={int(bits)} sr={sr} on {n} modules (+ weight updates)", flush=True)
     return n
