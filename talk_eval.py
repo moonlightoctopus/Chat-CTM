@@ -7,6 +7,7 @@ For each unseen question (data_p16u.pt): it hears the question, then SPEAKS the 
 import sys, json, re, torch, torch.nn.functional as F
 sys.path.insert(0, "."); import stream as st_
 ck = torch.load(sys.argv[1], map_location="cpu"); cfg = ck["cfg"]; st = ck["stats"]; N = int(sys.argv[2]) if len(sys.argv) > 2 else 40
+import os; FORCED = bool(int(os.environ.get("TALK_FORCED", "0")))     # 1: each frame sees the TRUE previous frame (teacher forcing) - separates blur from drift
 assert cfg.get("talk"), "this model has no talking head"
 stride = cfg.get("stride", 1); st_.STRIDE = stride; st_.S = 4 if stride == 1 else max(2, 4 // stride); st_.LATENCY = 24 // stride
 S, LAT, NONE, QUIET = st_.S, st_.LATENCY, st_.NONE, st_.QUIET
@@ -24,6 +25,10 @@ def ed(a, b):
         for j, y in enumerate(b, 1): q.append(min(p[j] + 1, q[-1] + 1, p[j - 1] + (x != y)))
         p = q
     return p[-1]
+def forced_gen(g, f, prev):                                                   # the head fed the TRUE previous frame at every step
+    with torch.no_grad():
+        x = torch.cat([torch.tanh(m.t_in(torch.cat([g.float(), f.float()], -1))), torch.tanh(m.t_prev(prev.float()))], -1)
+        return m.t_out(m.t_gru(x)[0])[0]
 def ear(frames):                                                              # what does its own hearing head make of this sound?
     M = torch.cat([sil.expand(8, -1), frames, sil.expand(24, -1)])[None]; FB = torch.full((1, len(M[0])), NONE)
     with torch.no_grad(): hl = m(M, FB)[1][0]
@@ -39,7 +44,7 @@ for mel, reply in items:
     n = LAT + max(len(letters) * S + 8, T + 6); M = torch.cat([sil.expand(10, -1), mel, sil.expand(n, -1)]); pend = 10 + len(mel)
     FB = torch.full((len(M),), NONE)
     for i, c in enumerate(letters): s0 = pend + LAT + i * S; FB[s0 + 1: s0 + 1 + S] = c
-    with torch.no_grad(): m(M[None], FB[None]); g = m._gm[:, pend + LAT: pend + LAT + T]; f = m._tf[:, pend + LAT: pend + LAT + T]; gen = m.talk_generate(g, f)[0]
+    with torch.no_grad(): m(M[None], FB[None]); g = m._gm[:, pend + LAT: pend + LAT + T]; f = m._tf[:, pend + LAT: pend + LAT + T]; gen = (m.talk_generate(g, f)[0] if not FORCED else forced_gen(g, f, torch.cat([torch.zeros(1, 1, 40), tgt[None, :-1]], 1)))
     l1["gen"].append(float((gen - tgt).abs().mean())); l1["sil"].append(float((sil - tgt).abs().mean()))
     ref = clean(reply)
     for k, fr in (("gen", gen), ("ceil", tgt), ("floor", sil.expand(T, -1))):
