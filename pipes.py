@@ -205,7 +205,7 @@ class LiveStep(nn.Module):
 
 
 class StreamPipe(nn.Module):
-    def __init__(self, G=8, C=16, L=8, k=3, n_mel=40, emb=16, spont=0.0, chunk=128, sep=False, fast_scan=True, scan_kind='log', mouth='face', dw='conv', rates=None, spatial_every=1, n_aux=0, n_kind=0, motor=0, inner=0, listen=0, area=0, predict=0, recall=0, episode=0, recency=0, area_h=384, area_l=2, hear_at=None, eye_dim=0, n_ops=0, n_opsg=0, topdown=0, place=0):
+    def __init__(self, G=8, C=16, L=8, k=3, n_mel=40, emb=16, spont=0.0, chunk=128, sep=False, fast_scan=True, scan_kind='log', mouth='face', dw='conv', rates=None, spatial_every=1, n_aux=0, n_kind=0, motor=0, inner=0, listen=0, area=0, predict=0, recall=0, episode=0, recency=0, area_h=384, area_l=2, hear_at=None, eye_dim=0, n_ops=0, n_opsg=0, talk=0, topdown=0, place=0):
         super().__init__()
         self.mouth_kind = mouth
         self.rates = list(rates) if rates else [1] * L                           # clockwork: layer li updates every rates[li] moments (slow floors on top)
@@ -242,6 +242,12 @@ class StreamPipe(nn.Module):
         if listen and motor:                                                         # LISTENING MEMORY: the speech area can look back at what it heard (listen_mem.py)
             import listen_mem; self.listen = listen_mem.ListenMem(C * G * G, motor, n_mel, look2=(listen >= 2), recall=int(recall), episode=int(episode), recency=int(recency))
         self.ops_g = nn.Linear(motor, n_opsg) if (n_opsg and motor) else None    # training aid: the SPEECH AREA's own state must hold both numbers of the question (read in the same quiet moments)
+        self.talk_n = talk                                                       # TALKING: a small recurrent speech head turns the speech area's state into the sound of the reply, frame by frame, hearing its own last frame (like it hears its own letters)
+        if talk and motor:
+            self.t_in = nn.Linear(motor + C * G * G, 256); self.t_prev = nn.Linear(n_mel, 64)
+            self.t_gru = nn.GRU(256 + 64, talk, batch_first=True); self.t_out = nn.Linear(talk, n_mel)
+            nn.init.zeros_(self.t_out.weight); nn.init.zeros_(self.t_out.bias)
+        self._gm = self._tf = None
         self.register_buffer("silence", torch.zeros(n_mel))
 
     def _input(self, mel, fb, td=None):                                          # (..., 40), (...) -> (..., C, G, G, G) with the ear face filled; td: the top layer's features one chunk ago (..., C*G*G)
@@ -319,7 +325,22 @@ class StreamPipe(nn.Module):
             else: g, mh = self.motor(inp.float(), mh)
         if self.training and self.ops_g is not None and g.dim() == 3: self._ops_g = self.ops_g(g.float())     # read by the training loop
         if self.listen is not None: self._g = g                                      # the memory is asked from the speech area's state
+        if self.talk_n: self._gm = g; self._tf = feats
         return self.motor_out(g.float()).to(feats.dtype), mh
+
+    def talk_forward(self, prev):                                                # training: (B, T, 40) previous sound frame of the reply (teacher forcing; zeros elsewhere) -> (B, T, 40) predicted sound frame
+        x = torch.cat([torch.tanh(self.t_in(torch.cat([self._gm.float(), self._tf.float()], -1))), torch.tanh(self.t_prev(prev.float()))], -1)
+        with torch.autocast(device_type=x.device.type, enabled=False):
+            h, _ = self.t_gru(x.float())
+        return self.t_out(h)
+
+    @torch.no_grad()
+    def talk_generate(self, gm, tf, steps=None):                                 # free-running: it hears its OWN last frame (feedback loop); gm/tf from a forward pass (B, T, .)
+        B, T = gm.shape[:2]; ctx = torch.tanh(self.t_in(torch.cat([gm.float(), tf.float()], -1))); prev = ctx.new_zeros(B, self.t_out.out_features); h = None; out = []
+        for t in range(T if steps is None else steps):
+            x = torch.cat([ctx[:, t], torch.tanh(self.t_prev(prev))], -1)[:, None]
+            y, h = self.t_gru(x, h); prev = self.t_out(y[:, 0]); out.append(prev)
+        return torch.stack(out, 1)
 
     # ---- live: moment by moment (identical equations) ----
     def begin(self): pass
