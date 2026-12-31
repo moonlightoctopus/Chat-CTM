@@ -44,7 +44,7 @@ for mel, reply in items:
     n = LAT + max(len(letters) * S + 8, T + 6); M = torch.cat([sil.expand(10, -1), mel, sil.expand(n, -1)]); pend = 10 + len(mel)
     FB = torch.full((len(M),), NONE)
     for i, c in enumerate(letters): s0 = pend + LAT + i * S; FB[s0 + 1: s0 + 1 + S] = c
-    with torch.no_grad(): m(M[None], FB[None]); g = m._gm[:, pend + LAT: pend + LAT + T]; f = m._tf[:, pend + LAT: pend + LAT + T]; gen = (m.talk_generate(g, f)[0] if not FORCED else forced_gen(g, f, torch.cat([torch.zeros(1, 1, 40), tgt[None, :-1]], 1)))
+    with torch.no_grad(): m(M[None], FB[None]); g = m._gm[:, pend + LAT: pend + LAT + T]; f = m._tf[:, pend + LAT: pend + LAT + T]; m._amask = torch.zeros(1, T, dtype=torch.bool); m._amask[0, :min(T, len(letters) * S + S + 2)] = True; gen = (m.talk_generate(g, f)[0] if not FORCED else forced_gen(g, f, torch.cat([torch.zeros(1, 1, 40), tgt[None, :-1]], 1)))
     l1["gen"].append(float((gen - tgt).abs().mean())); l1["sil"].append(float((sil - tgt).abs().mean()))
     ref = clean(reply)
     for k, fr in (("gen", gen), ("ceil", tgt), ("floor", sil.expand(T, -1))):
