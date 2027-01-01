@@ -205,7 +205,7 @@ class LiveStep(nn.Module):
 
 
 class StreamPipe(nn.Module):
-    def __init__(self, G=8, C=16, L=8, k=3, n_mel=40, emb=16, spont=0.0, chunk=128, sep=False, fast_scan=True, scan_kind='log', mouth='face', dw='conv', rates=None, spatial_every=1, n_aux=0, n_kind=0, motor=0, inner=0, listen=0, area=0, predict=0, recall=0, episode=0, recency=0, area_h=384, area_l=2, hear_at=None, eye_dim=0, n_ops=0, n_opsg=0, talk=0, talk_att=0, topdown=0, place=0):
+    def __init__(self, G=8, C=16, L=8, k=3, n_mel=40, emb=16, spont=0.0, chunk=128, sep=False, fast_scan=True, scan_kind='log', mouth='face', dw='conv', rates=None, spatial_every=1, n_aux=0, n_kind=0, motor=0, inner=0, listen=0, area=0, predict=0, recall=0, episode=0, recency=0, area_h=384, area_l=2, hear_at=None, eye_dim=0, n_ops=0, n_opsg=0, talk=0, talk_att=0, talk_vq=0, topdown=0, place=0):
         super().__init__()
         self.mouth_kind = mouth
         self.rates = list(rates) if rates else [1] * L                           # clockwork: layer li updates every rates[li] moments (slow floors on top)
@@ -247,11 +247,14 @@ class StreamPipe(nn.Module):
             self.t_in = nn.Linear(motor + C * G * G, 256); self.t_prev = nn.Linear(n_mel, 64)
             self.t_gru = nn.GRU(256 + 64, talk, batch_first=True); self.t_out = nn.Linear(talk, n_mel)
             nn.init.zeros_(self.t_out.weight); nn.init.zeros_(self.t_out.bias)
+            self.talk_vq = talk_vq                                               # CODEBOOK OUTPUT: the head picks one of K learned sound shapes per frame (a choice, not an average), so the sound cannot blur
+            if talk_vq:
+                self.t_out = nn.Linear(talk, talk_vq); self.register_buffer("t_code", torch.zeros(talk_vq, n_mel)); self.register_buffer("t_code_ready", torch.zeros(1))
             self.talk_att = talk_att                                             # ATTENTION: the head looks back over the letters it is writing (the speech outlasts the letters ~4x, so a frame-by-frame view of the speech area forgets what comes next)
             if talk_att:
                 self.t_k = nn.Linear(256 + 8, 128); self.t_q = nn.Linear(talk, 128); self.t_v = nn.Linear(256, 256)
                 self.t_gru2 = nn.GRU(256 + 64 + 256, talk, batch_first=True)
-        self._gm = self._tf = None; self._amask = None; self.talk_att = getattr(self, 'talk_att', 0)
+        self._gm = self._tf = None; self._amask = None; self.talk_att = getattr(self, 'talk_att', 0); self.talk_vq = getattr(self, 'talk_vq', 0)
         self.register_buffer("silence", torch.zeros(n_mel))
 
     def _input(self, mel, fb, td=None):                                          # (..., 40), (...) -> (..., C, G, G, G) with the ear face filled; td: the top layer's features one chunk ago (..., C*G*G)
@@ -355,13 +358,15 @@ class StreamPipe(nn.Module):
 
     @torch.no_grad()
     def talk_generate(self, gm, tf, steps=None):                                 # free-running: it hears its OWN last frame (feedback loop); gm/tf from a forward pass (B, T, .)
-        B, T = gm.shape[:2]; ctx = torch.tanh(self.t_in(torch.cat([gm.float(), tf.float()], -1))); prev = ctx.new_zeros(B, self.t_out.out_features); h = None; h2 = None; out = []
+        B, T = gm.shape[:2]; ctx = torch.tanh(self.t_in(torch.cat([gm.float(), tf.float()], -1))); prev = ctx.new_zeros(B, self.t_prev.in_features); h = None; h2 = None; out = []
         if self.talk_att: K, V, mask = self._att_keys(ctx)
         for t in range(T if steps is None else steps):
             x = torch.cat([ctx[:, t], torch.tanh(self.t_prev(prev))], -1)[:, None]
             y, h = self.t_gru(x, h)
             if self.talk_att: x = torch.cat([x, self._att_read(y[:, 0], K, V, mask)[:, None]], -1); y, h2 = self.t_gru2(x, h2)
-            prev = self.t_out(y[:, 0]); out.append(prev)
+            prev = self.t_out(y[:, 0])
+            if self.talk_vq: prev = self.t_code[prev.argmax(-1)]
+            out.append(prev)
         return torch.stack(out, 1)
 
     # ---- live: moment by moment (identical equations) ----
